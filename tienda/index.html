@@ -400,8 +400,8 @@ function makeFB(F,db,tid){
   };
 }
 
-const metas={};
-function updSync(){if(S.mode!=='fb'||S.sync==='err'||DB===ReadOnly)return;const ms=Object.values(metas);S.sync=!navigator.onLine?'off':ms.some(m=>m.hasPendingWrites||m.fromCache)?'sync':'ok';renderHeader()}
+const metas={},T0=Date.now();setTimeout(()=>updSync(),9000);
+function updSync(){if(S.mode!=='fb'||S.sync==='err'||DB===ReadOnly)return;const ms=Object.values(metas);S.sync=!navigator.onLine?'off':ms.some(m=>m.hasPendingWrites||(m.fromCache&&Date.now()-T0<8000))?'sync':'ok';renderHeader()}
 let mt;function mirror(){if(S.mode!=='fb'||!S.tid)return;clearTimeout(mt);mt=setTimeout(()=>lsSet(LS.mirror+S.tid,{prod:S.prod,cli:S.cli,ven:S.ven,act:S.act.slice(0,100),cfg:S.cfg}),800)}
 
 async function conectar(setup){
