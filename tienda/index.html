@@ -231,7 +231,7 @@ try{if(localStorage.getItem('ropa_tema')==='claro')document.documentElement.clas
     </div>
   </div>
 
-  <details class="card">
+  <details class="card" id="guiaFb">
     <summary class="h2 cursor-pointer">Guía rápida: crear Firebase gratis</summary>
     <ol class="list-decimal pl-5 space-y-2 text-sm mt-3">
       <li>Entrá a <b>console.firebase.google.com</b> con tu cuenta de Google y tocá <b>Crear un proyecto</b> (Google Analytics lo podés desactivar). Es gratis (plan Spark).</li>
@@ -264,6 +264,8 @@ try{if(localStorage.getItem('ropa_tema')==='claro')document.documentElement.clas
 {
 /* ================== CONSTANTES Y UTILIDADES ================== */
 const FBURL='https://www.gstatic.com/firebasejs/10.12.2/';
+// Base de datos propia de esta app (ya conectada: nadie tiene que configurar nada)
+const FB_FIJO={apiKey:"AIzaSyDX6UJzFL8zkvH5HcsID0NBr3nddascWFU",authDomain:"ventas-de-ropa-3c2d1.firebaseapp.com",projectId:"ventas-de-ropa-3c2d1",storageBucket:"ventas-de-ropa-3c2d1.firebasestorage.app",messagingSenderId:"921955574442",appId:"1:921955574442:web:e751782cc34987f8e066d3"};
 const METODOS=['Efectivo','Transferencia','Tarjeta/Débito','Mercado Pago','Otro'];
 const ESTADOS=[{k:'pagado',l:'Pagado total'},{k:'parcial',l:'Seña / parcial'},{k:'fiado',l:'Fiado'}];
 const PRESETS=['XS, S, M, L, XL, XXL','S, M, L, XL','1, 2, 3, 4','36, 38, 40, 42, 44','85, 90, 95, 100','Único'];
@@ -410,10 +412,13 @@ async function conectar(setup){
   const tid=S.tid;DB=makeFB(F,db,tid);
   if(!setup.verificado){
     let existe=true;try{existe=(await F.getDoc(F.doc(db,'tiendas',tid,'meta','config'))).exists()}catch(e){if(String(e?.code).includes('permission'))throw e}
+    if(!existe&&setup.fijo&&!/[?&]crear=1/.test(location.search)){
+      localStorage.removeItem('ropa_pin');localStorage.removeItem(LS.setup);
+      await ask('El PIN no es correcto. Pedile el PIN de la tienda a quien la administra y probá de nuevo.','Volver a intentar');location.reload();return}
     if(!existe){
       const ok=await ask(`No existe ninguna tienda con el código "${setup.code}" y ese PIN.\n\n¿Crear una tienda nueva? (Si te equivocaste de código o PIN, tocá Cancelar.)`,'Crear tienda nueva');
       if(!ok){localStorage.removeItem(LS.setup);location.reload();return}
-      await F.setDoc(F.doc(db,'tiendas',tid,'meta','config'),{nombre:setup.code,bajo:2,creada:Date.now()},{merge:true});
+      await F.setDoc(F.doc(db,'tiendas',tid,'meta','config'),{nombre:setup.fijo?'Mi tienda':setup.code,bajo:2,creada:Date.now()},{merge:true});
       const loc=lsGet(LS.local,null);
       if(loc&&(Object.keys(loc.prod||{}).length||Object.keys(loc.ven||{}).length)&&await ask('En este dispositivo tenés datos cargados en modo local. ¿Subirlos a la tienda nueva?','Subir mis datos'))
         await DB.importAll({productos:Object.values(loc.prod||{}),clientes:Object.values(loc.cli||{}),ventas:Object.values(loc.ven||{}),actividad:loc.act||[],config:loc.cfg});
@@ -683,7 +688,7 @@ function venEdit(id){const v=S.ven[id];openModal(`<h2 class="text-xl font-extrab
 
 /* ================== CONFIG / RESPALDO ================== */
 function fillCfg(){const st=lsGet(LS.setup,null);$('#fVend').value=S.vend==='Vendedor'?'':S.vend;$('#fCfg').value=st?.config?'const firebaseConfig = '+JSON.stringify(st.config,null,2)+';':'';$('#fCode').value=st?.code||'';$('#fPin').value=st?.pin||'';$('#aNombre').value=S.cfg.nombre||'';$('#aBajo').value=S.cfg.bajo;$('#aTema').value=document.documentElement.classList.contains('dark')?'oscuro':'claro';$('#btnFbOff').classList.toggle('hidden',!st)}
-function rCfg(){const st=lsGet(LS.setup,null);$('#cfgEstado').innerHTML=S.mode==='fb'?`<div class="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-3">Conectado a la tienda <b>${esc(st?.code)}</b> del proyecto <b>${esc(st?.config?.projectId)}</b> como <b>${esc(S.vend)}</b>. Estado: <b>${esc($('#syncTxt').textContent)}</b>.</div>`:`<div class="rounded-xl bg-zinc-500/10 border border-zinc-500/30 p-3">Modo local: los datos se guardan solo en este navegador. Completá estos datos para sincronizar en tiempo real.</div>`}
+function rCfg(){if(FB_FIJO){$('#fbForm').classList.add('hidden');$('#guiaFb').classList.add('hidden');$('#cfgEstado').innerHTML=`<div class="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-3 space-y-2"><div>Todo se sincroniza solo entre todos los celulares. Estado: <b>${esc($('#syncTxt').textContent)}</b>.</div><div>Estás como <b>${esc(S.vend)}</b>.</div><div class="flex gap-2"><button class="btn btn-s h-10" data-act="cambiarNombre">Cambiar mi nombre</button><button class="btn btn-s h-10" data-act="salir">Salir en este celular</button></div></div>`;return}const st=lsGet(LS.setup,null);$('#cfgEstado').innerHTML=S.mode==='fb'?`<div class="rounded-xl bg-emerald-500/10 border border-emerald-500/30 p-3">Conectado a la tienda <b>${esc(st?.code)}</b> del proyecto <b>${esc(st?.config?.projectId)}</b> como <b>${esc(S.vend)}</b>. Estado: <b>${esc($('#syncTxt').textContent)}</b>.</div>`:`<div class="rounded-xl bg-zinc-500/10 border border-zinc-500/30 p-3">Modo local: los datos se guardan solo en este navegador. Completá estos datos para sincronizar en tiempo real.</div>`}
 function parseCfg(t){t=String(t||'');const i=t.indexOf('apiKey');if(i<0)return null;const s=t.lastIndexOf('{',i);if(s<0)return null;let d=0,e=-1;for(let j=s;j<t.length;j++){if(t[j]==='{')d++;else if(t[j]==='}'){d--;if(!d){e=j;break}}}if(e<0)return null;const o={},re=/["']?(\w+)["']?\s*:\s*["'`]([^"'`]*)["'`]/g;let m;const body=t.slice(s,e+1);while((m=re.exec(body)))o[m[1]]=m[2];return o.apiKey&&o.projectId?o:null}
 function csv(rows){const cell=v=>{if(typeof v==='number')return String(r2(v)).replace('.',',');const s=String(v??'');return /[;"\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};return '﻿'+rows.map(r=>r.map(cell).join(';')).join('\r\n')}
 function exportCSV(t){let rows;
@@ -732,6 +737,8 @@ const H={
   imp:()=>$('#impFile').click(),
   csv:b=>exportCSV(b.dataset.v),
   copyRules:()=>copiar(RULES),
+  cambiarNombre:()=>openModal(`<h2 class="text-xl font-extrabold mb-4">Tu nombre</h2><form id="nmf" class="space-y-3"><input name="n" class="inp" required value="${esc(S.vend)}"><button class="btn btn-p w-full">Guardar</button></form>`),
+  salir:async()=>{if(!await ask('¿Salir en este celular? Los datos de la tienda no se borran; para volver a entrar vas a necesitar el PIN.','Salir',true))return;['ropa_pin',LS.setup,LS.vend].forEach(k=>localStorage.removeItem(k));location.reload()},
   instalar:async()=>{if(!instEv){toast('Usá el menú del navegador: ⋮ → “Instalar app” (en iPhone: Compartir → “Agregar a inicio”)','warn');return}instEv.prompt();const r=await instEv.userChoice;instEv=null;instUI();if(r.outcome==='accepted')toast('App instalada')}
 };
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const f=H[b.dataset.act];if(!f)return;if(b.tagName==='A')return;e.preventDefault();try{await f(b,e)}catch(err){console.error(err);toast(errMsg(err),'bad')}});
@@ -763,6 +770,7 @@ const SUB={
     const code=$('#fCode').value.trim(),pin=$('#fPin').value.trim(),vend=$('#fVend').value.trim();if(!code||pin.length<4||!vend)throw new UserErr('Completá tu nombre, el código y un PIN de 4 o más caracteres');
     const prev=lsGet(LS.setup,null);const same=prev&&prev.code===code&&prev.pin===pin&&prev.config?.projectId===conf.projectId;
     lsSet(LS.setup,{config:conf,code,pin,verificado:same?prev.verificado:false});lsSet(LS.vend,vend);location.reload()},
+  async nmf(f){const n=f.n.value.trim();lsSet(LS.vend,n);S.vend=n;closeModal();rCfg();toast('Nombre guardado')},
   async ajf(){const nombre=$('#aNombre').value.trim()||'Mi tienda',bajo=Math.max(0,Math.round(num($('#aBajo').value)));await DB.setCfg({nombre,bajo});log('Cambió ajustes',`${nombre} · bajo stock ≤ ${bajo}`);toast('Ajustes guardados')}
 };
 document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target,fn=SUB[f.id];if(!fn)return;const btn=f.querySelector('button:not([type=button])');if(btn)btn.disabled=true;try{await fn(f)}catch(err){console.error(err);toast(errMsg(err),'bad')}finally{if(btn&&btn.isConnected)btn.disabled=false}});
@@ -797,10 +805,25 @@ window.addEventListener('appinstalled',()=>{instEv=null;instUI()});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(e=>console.warn(e));
 instUI();
 
+function bienvenida(){
+  openModal(`<div class="text-center mb-5"><img src="icon-192.png" alt="" class="w-16 h-16 mx-auto mb-3"><h2 class="text-2xl font-extrabold">Bienvenido</h2><p class="text-sm text-zinc-500">Esto se completa una sola vez en este celular.</p></div>
+  <form id="bvf" class="space-y-3" autocomplete="off"><div><label class="lbl">¿Cómo te llamás?</label><input name="vend" class="inp" required placeholder="Ej: Nico"></div>
+  <div><label class="lbl">PIN de la tienda</label><input name="pin" class="inp text-center text-2xl tracking-widest" inputmode="numeric" required minlength="4" placeholder="••••"></div>
+  <button class="btn btn-p w-full h-14 text-base">Entrar</button></form>`);
+  $('#mbody [data-act=mclose]')?.remove();$('#modal > div[data-act=mclose]')?.removeAttribute('data-act');
+}
+SUB.bvf=async f=>{lsSet(LS.vend,f.vend.value.trim());lsSet('ropa_pin',f.pin.value.trim());location.reload()};
+
 /* ================== ARRANQUE ================== */
 async function boot(){
   $('#vPagoWrap').innerHTML=pagoBlock('vPago');pbSync($('#vPago'),0);$('#vFecha').value=hoy();$('#rulesTxt').textContent=RULES;
-  const setup=lsGet(LS.setup,null);
+  let setup=lsGet(LS.setup,null);
+  if(FB_FIJO){
+    const pin=lsGet('ropa_pin',''),vend=lsGet(LS.vend,'');
+    if(!pin||!vend){Local.load();DB=ReadOnly;S.mode='fb';S.sync='sync';setTab('resumen');bienvenida();return}
+    const prev=lsGet(LS.setup,null);
+    setup={config:FB_FIJO,code:'tienda',pin,verificado:!!(prev?.verificado&&prev.pin===pin),fijo:true};lsSet(LS.setup,setup);
+  }
   if(setup?.config){
     S.mode='fb';S.sync='sync';S.tid=tidOf(setup.code,setup.pin);
     const m=lsGet(LS.mirror+S.tid,null);if(m){S.prod=m.prod||{};S.cli=m.cli||{};S.ven=m.ven||{};S.act=m.act||[];S.cfg={...S.cfg,...(m.cfg||{})}}
