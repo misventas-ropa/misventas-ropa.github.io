@@ -86,7 +86,8 @@ try{if(localStorage.getItem('ropa_tema')==='claro')document.documentElement.clas
 <section id="t-inventario" class="tab hidden space-y-3">
   <div class="flex items-center gap-2">
     <h1 class="text-2xl font-extrabold">Inventario</h1>
-    <button class="btn btn-p ml-auto" data-act="prodNuevo">+ Prenda</button>
+    <button class="btn btn-s ml-auto whitespace-nowrap px-3" data-act="share">Compartir<span class="hidden sm:inline">&nbsp;stock</span></button>
+    <button class="btn btn-p whitespace-nowrap px-3" data-act="prodNuevo">+ Prenda</button>
   </div>
   <div class="grid grid-cols-2 md:grid-cols-5 gap-2">
     <input id="invQ" class="inp col-span-2" placeholder="Buscar prenda, color o talle…" autocomplete="off">
@@ -114,7 +115,7 @@ try{if(localStorage.getItem('ropa_tema')==='claro')document.documentElement.clas
       </div>
       <div class="card space-y-3">
         <h2 class="h2">Prenda</h2>
-        <select id="vProd" class="inp"></select>
+        <div class="flex gap-2 items-center"><div id="vFoto"></div><select id="vProd" class="inp flex-1"></select></div>
         <div class="grid grid-cols-2 gap-2">
           <div><label class="lbl">Color</label><select id="vColor" class="inp"></select></div>
           <div><label class="lbl">Talle</label><select id="vTalle" class="inp"></select></div>
@@ -303,7 +304,7 @@ const cyrb=(str,seed)=>{let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0,ch
 const tidOf=(code,pin)=>{const s=norm(code)+'|'+String(pin).trim();return 't'+cyrb(s,1)+cyrb(s,7)};
 
 /* ================== ESTADO ================== */
-const S={prod:{},cli:{},ven:{},act:[],cfg:{nombre:'Mi tienda',bajo:2},cart:[],tab:'resumen',per:'mes',hview:'ventas',sync:'local',mode:'local',tid:null,vend:lsGet(LS.vend,'')||'Vendedor'};
+const S={fotos:{},prod:{},cli:{},ven:{},act:[],cfg:{nombre:'Mi tienda',bajo:2},cart:[],tab:'resumen',per:'mes',hview:'ventas',sync:'local',mode:'local',tid:null,vend:lsGet(LS.vend,'')||'Vendedor'};
 let DB=null;
 
 /* ================== CÁLCULOS ================== */
@@ -337,10 +338,10 @@ function errMsg(e){const c=e?.code||'';const m=e?.message||String(e);
   return m}
 
 /* ================== CAPA DE DATOS: LOCAL ================== */
-const COLK={productos:'prod',clientes:'cli',ventas:'ven'};
+const COLK={productos:'prod',clientes:'cli',ventas:'ven',fotos:'fotos'};
 const Local={
-  load(){const d=lsGet(LS.local,null)||{};S.prod=d.prod||{};S.cli=d.cli||{};S.ven=d.ven||{};S.act=d.act||[];S.cfg={...S.cfg,...(d.cfg||{})}},
-  save(){lsSet(LS.local,{prod:S.prod,cli:S.cli,ven:S.ven,act:S.act.slice(0,500),cfg:S.cfg});sched()},
+  load(){const d=lsGet(LS.local,null)||{};S.fotos=d.fotos||{};S.prod=d.prod||{};S.cli=d.cli||{};S.ven=d.ven||{};S.act=d.act||[];S.cfg={...S.cfg,...(d.cfg||{})}},
+  save(){lsSet(LS.local,{fotos:S.fotos,prod:S.prod,cli:S.cli,ven:S.ven,act:S.act.slice(0,500),cfg:S.cfg});sched()},
   async put(c,o){S[COLK[c]][o.id]=clone(o);this.save()},
   async upd(c,id,f){const m=S[COLK[c]];if(m[id])m[id]={...m[id],...clone(f)};this.save()},
   async del(c,id){delete S[COLK[c]][id];this.save()},
@@ -353,7 +354,7 @@ const Local={
   async delPago(vid,p){const v=S.ven[vid];if(v){v.pagos=(v.pagos||[]).filter(x=>x.id!==p.id);this.save()}},
   async log(e){S.act.unshift(e);this.save()},
   async setCfg(c){S.cfg={...S.cfg,...c};this.save()},
-  async importAll(d){(d.productos||[]).forEach(o=>o?.id&&(S.prod[o.id]=o));(d.clientes||[]).forEach(o=>o?.id&&(S.cli[o.id]=o));(d.ventas||[]).forEach(o=>o?.id&&(S.ven[o.id]=o));
+  async importAll(d){(d.fotos||[]).forEach(o=>o?.id&&(S.fotos[o.id]=o));(d.productos||[]).forEach(o=>o?.id&&(S.prod[o.id]=o));(d.clientes||[]).forEach(o=>o?.id&&(S.cli[o.id]=o));(d.ventas||[]).forEach(o=>o?.id&&(S.ven[o.id]=o));
     if(d.actividad){const ids=new Set(S.act.map(a=>a.id));d.actividad.forEach(a=>a?.id&&!ids.has(a.id)&&S.act.push(a));S.act.sort((a,b)=>b.ts-a.ts)}
     if(d.config)S.cfg={...S.cfg,...d.config};this.save()}
 };
@@ -393,7 +394,7 @@ function makeFB(F,db,tid){
       }catch(e){if(e instanceof UserErr)throw e;if(e?.code==='unavailable'){sinSenal();return}throw e}
     },
     async importAll(d){
-      const ops=[];(d.productos||[]).forEach(o=>o?.id&&ops.push([ref('productos',o.id),o]));(d.clientes||[]).forEach(o=>o?.id&&ops.push([ref('clientes',o.id),o]));(d.ventas||[]).forEach(o=>o?.id&&ops.push([ref('ventas',o.id),o]));(d.actividad||[]).slice(0,300).forEach(o=>o?.id&&ops.push([ref('actividad',o.id),o]));
+      const ops=[];(d.productos||[]).forEach(o=>o?.id&&ops.push([ref('productos',o.id),o]));(d.clientes||[]).forEach(o=>o?.id&&ops.push([ref('clientes',o.id),o]));(d.ventas||[]).forEach(o=>o?.id&&ops.push([ref('ventas',o.id),o]));(d.actividad||[]).slice(0,300).forEach(o=>o?.id&&ops.push([ref('actividad',o.id),o]));(d.fotos||[]).forEach(o=>o?.id&&ops.push([ref('fotos',o.id),o]));
       for(let i=0;i<ops.length;i+=400){const b=F.writeBatch(db);ops.slice(i,i+400).forEach(([r,o])=>b.set(r,clone(o)));await b.commit()}
       if(d.config){const {nombre,bajo}=d.config;await F.setDoc(cfgRef,clone({nombre,bajo}),{merge:true})}
     }
@@ -427,7 +428,7 @@ async function conectar(setup){
   }
   const fail=e=>{console.error(e);S.sync='err';renderHeader();toast(errMsg(e),'bad')};
   const listen=(c,key)=>F.onSnapshot(F.collection(db,'tiendas',tid,c),{includeMetadataChanges:true},snap=>{const m={};snap.forEach(d=>m[d.id]={...d.data(),id:d.id});S[key]=m;metas[c]=snap.metadata;updSync();mirror();sched()},fail);
-  listen('productos','prod');listen('clientes','cli');listen('ventas','ven');
+  listen('fotos','fotos');listen('productos','prod');listen('clientes','cli');listen('ventas','ven');
   F.onSnapshot(F.query(F.collection(db,'tiendas',tid,'actividad'),F.orderBy('ts','desc'),F.limit(300)),{includeMetadataChanges:true},snap=>{S.act=snap.docs.map(d=>({...d.data(),id:d.id}));metas.act=snap.metadata;updSync();mirror();sched()},fail);
   F.onSnapshot(F.doc(db,'tiendas',tid,'meta','config'),{includeMetadataChanges:true},s=>{if(s.exists())S.cfg={...S.cfg,...s.data()};S.cfg.bajo=num(S.cfg.bajo);metas.cfg=s.metadata;updSync();mirror();sched()},fail);
 }
@@ -463,7 +464,7 @@ function pbRead(pb,total){let e=pb.dataset.estado,monto=0;const metodo=pb.queryS
 function pbReset(pb){pb.dataset.estado='pagado';pb.querySelector('.pb-monto').value='';const m=pb.querySelector('.mets');m.dataset.metodo='Efectivo';m.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.v==='Efectivo'))}
 const stepper=(id,v,max)=>`<div class="flex items-center gap-1"><button type="button" class="btn btn-s w-12 px-0 text-xl" data-act="step" data-t="${id}" data-d="-1">−</button><input id="${id}" class="inp text-center px-1" inputmode="numeric" value="${v}" data-max="${max}"><button type="button" class="btn btn-s w-12 px-0 text-xl" data-act="step" data-t="${id}" data-d="1">+</button></div>`;
 function copiar(t){(navigator.clipboard?.writeText(t)||Promise.reject()).then(()=>toast('Copiado')).catch(()=>{const ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('Copiado')}catch(e){toast('No se pudo copiar','bad')}ta.remove()})}
-function bajar(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+function bajar(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(text instanceof Blob?text:new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
 const waNum=t=>{let d=String(t||'').replace(/\D/g,'');if(!d)return'';if(d.startsWith('00'))d=d.slice(2);if(d.startsWith('0'))d='598'+d.slice(1);else if(d.length<=8)d='598'+d;return d};
 
 /* ================== RESUMEN ================== */
@@ -515,17 +516,33 @@ function rInv(){
   const tot=sum(all,pTot);
   $('#invSum').textContent=all.length?`${rows.length} de ${all.length} prendas · ${tot} unidades en total · tocá una variante para venderla`:'';
   $('#invList').innerHTML=rows.length?rows.map(({p,vs})=>{const st=pSt(p),t=pTot(p),B={disp:['b-ok','Disponible'],bajo:['b-warn','Bajo stock'],agot:['b-bad','Agotado']}[st];
-    return `<div class="card space-y-3"><div class="flex items-start gap-3"><div class="min-w-0 flex-1"><div class="font-bold text-base truncate">${esc(p.nombre)}</div><div class="text-xs text-zinc-500">${esc(p.categoria||'Sin categoría')} · costo ${money(p.costo)} · venta <b class="text-zinc-800 dark:text-zinc-200">${money(p.precio)}</b></div></div><span class="badge ${B[0]}">${B[1]} · ${t} u.</span></div>
+    return `<div class="card space-y-3"><div class="flex items-start gap-3">${miniFoto(p,64,'verFoto')}<div class="min-w-0 flex-1"><div class="font-bold text-base truncate">${esc(p.nombre)}</div><div class="text-xs text-zinc-500">${esc(p.categoria||'Sin categoría')} · costo ${money(p.costo)} · venta <b class="text-zinc-800 dark:text-zinc-200">${money(p.precio)}</b></div></div><span class="badge ${B[0]}">${B[1]} · ${t} u.</span></div>
     <div class="flex flex-wrap gap-1.5">${vs.map(v=>`<button data-act="qsell" data-id="${esc(p.id)}" data-k="${esc(v.k)}" class="vchip v-${vSt(v.q)}" title="Venta rápida">${esc(vl(v.c,v.t))}<b class="tabular-nums">${v.q}</b></button>`).join('')}</div>
-    <div class="flex gap-2"><button class="btn btn-s flex-1 h-10" data-act="prodEdit" data-id="${esc(p.id)}">Editar / reponer</button><button class="btn btn-s h-10 text-rose-500" data-act="prodDel" data-id="${esc(p.id)}">Eliminar</button></div></div>`}).join('')
+    <div class="flex gap-2"><button class="btn btn-s flex-1 h-10" data-act="prodEdit" data-id="${esc(p.id)}">Editar</button><button class="btn btn-s flex-1 h-10" data-act="share" data-id="${esc(p.id)}">Compartir</button><button class="btn btn-s h-10 px-3 text-rose-500" data-act="prodDel" data-id="${esc(p.id)}">Eliminar</button></div></div>`}).join('')
     :`<div class="card text-center py-10 md:col-span-2 xl:col-span-3"><div class="font-bold mb-1">${all.length?'No hay prendas con ese filtro':'Todavía no cargaste prendas'}</div><div class="text-sm text-zinc-500 mb-4">${all.length?'Probá con otra búsqueda.':'Cargá tu primera prenda con sus colores, talles y cantidades.'}</div>${all.length?'':'<button class="btn btn-p" data-act="prodNuevo">+ Cargar prenda</button>'}</div>`;
 }
-let pfStock={},pfOrig={},pfId=null;
+let pfStock={},pfOrig={},pfId=null,pfFoto='',pfFotoCambio=false;
+const HANGER='<svg viewBox="0 0 24 24" width="40%" height="40%" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7a2 2 0 1 1 2-2M12 7v1.5L3 15h18l-9-6.5"/></svg>';
+function miniFoto(p,px,act){const f=S.fotos[p.id]?.img;const st=`width:${px}px;height:${px}px`;return f?`<button type="button" ${act?`data-act="${act}" data-id="${esc(p.id)}"`:''} class="shrink-0 rounded-xl overflow-hidden bg-zinc-800" style="${st}"><img src="${esc(f)}" alt="" class="w-full h-full object-cover"></button>`:`<div class="shrink-0 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-400 grid place-items-center" style="${st}">${HANGER}</div>`}
+function pfFotoR(){const b=$('#pfFotoBox');if(!b)return;b.innerHTML=pfFoto?`<img src="${esc(pfFoto)}" alt="" class="w-full h-full object-cover">`:HANGER;$('#pfFotoQuitar').classList.toggle('hidden',!pfFoto)}
+// Ajusta la foto sola: cuadrada, sin cortar la prenda (el fondo se rellena con la misma foto difuminada) y liviana para que suba rápido
+async function ajustarFoto(file,size=720){
+  const url=URL.createObjectURL(file);
+  try{const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new UserErr('No se pudo leer esa foto. Probá con otra.'));i.src=url});
+    const W=img.naturalWidth,H=img.naturalHeight,c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');
+    const cov=Math.max(size/W,size/H),con=Math.min(size/W,size/H);
+    if('filter' in x)x.filter='blur(28px) brightness(.85)';x.drawImage(img,(size-W*cov)/2,(size-H*cov)/2,W*cov,H*cov);x.filter='none';
+    if(!('filter' in x)){x.fillStyle='rgba(0,0,0,.45)';x.fillRect(0,0,size,size)}
+    if(Math.abs(W/H-1)>.04)x.drawImage(img,(size-W*con)/2,(size-H*con)/2,W*con,H*con);else x.drawImage(img,0,0,size,size);
+    let q=.82,d=c.toDataURL('image/jpeg',q);while(d.length>170000&&q>.45){q-=.08;d=c.toDataURL('image/jpeg',q)}return d}
+  finally{URL.revokeObjectURL(url)}}
 function prodModal(id){
   const p=id?S.prod[id]:{nombre:'',categoria:'',costo:'',precio:'',colores:[],talles:[],stock:{}};if(!p)return;
-  pfId=id||null;pfStock={...(p.stock||{})};pfOrig={...(p.stock||{})};
+  pfId=id||null;pfStock={...(p.stock||{})};pfOrig={...(p.stock||{})};pfFoto=id?(S.fotos[id]?.img||''):'';pfFotoCambio=false;
   openModal(`<h2 class="text-xl font-extrabold mb-4">${id?'Editar prenda':'Nueva prenda'}</h2>
   <form id="pf" class="space-y-3" autocomplete="off">
+    <div><label class="lbl">Foto</label><div class="flex gap-3 items-center"><div id="pfFotoBox" class="w-28 h-28 shrink-0 rounded-2xl bg-zinc-100 dark:bg-zinc-800 overflow-hidden grid place-items-center text-zinc-400"></div>
+      <div class="flex flex-col gap-2 flex-1"><label class="btn btn-s h-11 cursor-pointer">Sacar foto<input type="file" accept="image/*" capture="environment" class="hidden" data-foto></label><label class="btn btn-s h-11 cursor-pointer">Elegir de la galería<input type="file" accept="image/*" class="hidden" data-foto></label><button type="button" class="text-xs font-semibold text-rose-500 hidden" id="pfFotoQuitar" data-act="fotoQuitar">Quitar foto</button></div></div></div>
     <div><label class="lbl">Nombre</label><input name="nombre" class="inp" required value="${esc(p.nombre)}" placeholder="Ej: Buzo canguro"></div>
     <div><label class="lbl">Categoría</label><input name="categoria" class="inp" list="dlCat" value="${esc(p.categoria)}" placeholder="Ej: Buzos, Remeras, Ropa interior"></div>
     <div class="grid grid-cols-2 gap-2"><div><label class="lbl">Precio de costo (compra)</label><input name="costo" inputmode="decimal" class="inp" value="${esc(p.costo)}" placeholder="0"></div><div><label class="lbl">Precio de venta</label><input name="precio" inputmode="decimal" class="inp" value="${esc(p.precio)}" placeholder="0" required></div></div>
@@ -533,7 +550,7 @@ function prodModal(id){
     <div><label class="lbl">Talles (separados por coma)</label><input name="talles" class="inp" value="${esc((p.talles||[]).join(', '))}" placeholder="S, M, L, XL"><div class="flex flex-wrap gap-1.5 mt-2">${PRESETS.map(x=>`<button type="button" class="chip h-8 text-xs" data-act="preset" data-v="${x}">${x}</button>`).join('')}</div></div>
     <div><label class="lbl">Cantidad por color y talle</label><div id="pfGrid"></div></div>
     <div class="grid grid-cols-2 gap-2 pt-2"><button type="button" class="btn btn-s" data-act="mclose">Cancelar</button><button class="btn btn-p">Guardar</button></div>
-  </form>`);pfGridR();
+  </form>`);pfGridR();pfFotoR();
 }
 function pfCap(){$$('#pfGrid input[data-k]').forEach(i=>pfStock[i.dataset.k]=i.value===''?'':num(i.value))}
 function pfDims(){const f=$('#pf');const cs=split(f.colores.value),ts=split(f.talles.value);return{cs,ts,C:cs.length?cs:['Único'],T:ts.length?ts:['Único']}}
@@ -548,6 +565,7 @@ function rVenta(){
 }
 function vUpdVar(){
   const p=S.prod[$('#vProd').value],sc=$('#vColor'),st=$('#vTalle');
+  $('#vFoto').innerHTML=p?miniFoto(p,48,'verFoto'):'';
   if(!p){sc.innerHTML='<option value="">—</option>';st.innerHTML='<option value="">—</option>';sc.disabled=st.disabled=true;$('#vStockInfo').innerHTML='';return}
   sc.disabled=st.disabled=false;
   const vs=pVars(p).map(v=>({...v,a:v.q-enCart(p.id,v.k)}));const cs=[...new Set(vs.map(v=>v.c))];const pc=sc.value;
@@ -599,8 +617,8 @@ async function vender(){
   }catch(e){console.error(e);toast(errMsg(e),'bad')}finally{b.disabled=false;b.textContent='Registrar venta'}
 }
 function qsellModal(pid,k){
-  const p=S.prod[pid];const v=p&&pVars(p).find(x=>x.k===k);if(!v)return;if(v.q<=0)return toast('Esa variante está agotada. Tocá “Editar / reponer” para cargar stock.','bad');
-  openModal(`<div class="text-xs font-semibold text-emerald-500">Venta rápida</div><h2 class="text-xl font-extrabold pr-10">${esc(p.nombre)}</h2><div class="text-sm mb-4">${esc(vl(v.c,v.t))} · quedan <b>${v.q}</b></div>
+  const p=S.prod[pid];const v=p&&pVars(p).find(x=>x.k===k);if(!v)return;if(v.q<=0)return toast('Esa variante está agotada. Tocá “Editar” para cargar stock.','bad');
+  openModal(`${S.fotos[pid]?.img?`<img src="${esc(S.fotos[pid].img)}" alt="" class="w-full max-h-56 object-contain rounded-2xl bg-zinc-800 mb-3">`:''}<div class="text-xs font-semibold text-emerald-500">Venta rápida</div><h2 class="text-xl font-extrabold pr-10">${esc(p.nombre)}</h2><div class="text-sm mb-4">${esc(vl(v.c,v.t))} · quedan <b>${v.q}</b></div>
   <form id="qf" class="space-y-3" data-pid="${esc(pid)}" data-k="${esc(k)}" autocomplete="off">
     <div class="grid grid-cols-2 gap-2"><div><label class="lbl">Cantidad</label>${stepper('qCant',1,v.q)}</div><div><label class="lbl">Precio unitario</label><input id="qPrecio" class="inp" inputmode="decimal" value="${esc(p.precio)}"></div></div>
     <div><label class="lbl">Cliente (vacío = mostrador)</label><input id="qCli" class="inp" list="dlCli" placeholder="Nombre del cliente"></div>
@@ -611,6 +629,52 @@ function qsellModal(pid,k){
 }
 function qUpd(){const t=Math.max(1,parseInt($('#qCant').value)||1)*num($('#qPrecio').value);$('#qTot').textContent=money(t);pbSync($('#qPago'),t)}
 function qItem(){const f=$('#qf'),p=S.prod[f.dataset.pid],k=f.dataset.k,[c,t]=k.split('|');return{pid:p.id,nombre:p.nombre,categoria:p.categoria||'',color:c,talle:t,k,cant:Math.max(1,parseInt($('#qCant').value)||1),precio:r2(num($('#qPrecio').value)),costo:num(p.costo)}}
+
+/* ================== COMPARTIR STOCK ================== */
+let shPrep={};
+const shOpt=()=>({precio:$('#shPrecio')?.checked!==false,cant:!!$('#shCant')?.checked});
+const shSelP=()=>$$('#shList input[type=checkbox]:checked').map(i=>S.prod[i.value]).filter(Boolean);
+const dispPorColor=p=>{const m={};pVars(p).filter(v=>v.q>0).forEach(v=>(m[v.c]=m[v.c]||[]).push(v));return m};
+function stockTexto(ps,o){
+  const L=[`*${S.cfg.nombre||'Mi tienda'}* — Ropa disponible`,''];
+  ps.forEach(p=>{L.push(`▪️ *${p.nombre}*${o.precio?` — ${money(p.precio)}`:''}`);const m=dispPorColor(p);
+    Object.entries(m).forEach(([c,vs])=>{const t=vs.map(v=>(v.t==='Único'?'':v.t)+(o.cant?` (${v.q})`:'')).filter(x=>x.trim()).join(', ');const cc=c==='Único'?'':c;if(cc||t)L.push(`   ${cc}${cc&&t?': ':''}${t}`)});L.push('')});
+  L.push('Consultame por mensaje. ¡Gracias!');return L.join('\n')}
+const cargarImg=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src});
+function fitTxt(x,t,maxW){if(x.measureText(t).width<=maxW)return t;while(t.length>1&&x.measureText(t+'…').width>maxW)t=t.slice(0,-1);return t+'…'}
+// Arma una imagen lista para WhatsApp / Instagram / Facebook: foto grande y abajo nombre, precio, colores y talles con stock
+async function tarjeta(p,o){
+  try{await document.fonts?.ready}catch(e){}
+  const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  x.fillStyle='#0c0c0e';x.fillRect(0,0,W,H);
+  const f=S.fotos[p.id]?.img;
+  if(f){const im=await cargarImg(f);x.drawImage(im,0,0,W,W)}
+  else{x.fillStyle='#1c1c20';x.fillRect(0,0,W,W);x.strokeStyle='#3f3f46';x.lineWidth=22;x.lineCap=x.lineJoin='round';x.beginPath();x.arc(540,330,70,Math.PI,Math.PI*2.4);x.moveTo(540,400);x.lineTo(540,450);x.lineTo(200,700);x.lineTo(880,700);x.closePath();x.stroke()}
+  const tienda=S.cfg.nombre||'Mi tienda';x.font='700 38px Inter,system-ui,sans-serif';const tw=x.measureText(tienda).width;
+  x.fillStyle='rgba(0,0,0,.55)';x.beginPath();x.roundRect?x.roundRect(36,36,tw+56,70,35):x.rect(36,36,tw+56,70);x.fill();x.fillStyle='#fff';x.textBaseline='middle';x.fillText(tienda,64,72);
+  x.textBaseline='alphabetic';x.fillStyle='#fff';x.font='800 64px Inter,system-ui,sans-serif';x.fillText(fitTxt(x,p.nombre,W-120),60,1162);
+  if(o.precio){x.fillStyle='#34d399';x.font='800 78px Inter,system-ui,sans-serif';x.fillText(money(p.precio),60,1252)}
+  const m=dispPorColor(p);const cs=Object.keys(m).filter(c=>c!=='Único'),ts=[...new Set(Object.values(m).flat().map(v=>v.t).filter(t=>t!=='Único'))];
+  x.fillStyle='#d4d4d8';x.font='500 36px Inter,system-ui,sans-serif';
+  const l1=[cs.length?'Colores: '+cs.join(', '):'',ts.length?'Talles: '+ts.join(', '):''].filter(Boolean);
+  if(o.precio){if(l1.length)x.fillText(fitTxt(x,l1.join('   ·   '),W-120),60,1314)}
+  else l1.forEach((t,i)=>x.fillText(fitTxt(x,t,W-120),60,1240+i*54));
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));
+  return new File([blob],(norm(p.nombre).replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'prenda')+'.jpg',{type:'image/jpeg'})}
+function shPrepare(){const o=shOpt(),key=JSON.stringify(o);shSelP().forEach(p=>{const k=p.id+key+(S.fotos[p.id]?.upd||'')+JSON.stringify(dispPorColor(p))+p.precio+p.nombre;if(!shPrep[k])shPrep[k]=tarjeta(p,o)});}
+const shFiles=()=>{const o=JSON.stringify(shOpt());return Promise.all(shSelP().map(p=>shPrep[p.id+o+(S.fotos[p.id]?.upd||'')+JSON.stringify(dispPorColor(p))+p.precio+p.nombre]||tarjeta(p,shOpt())))};
+function shareModal(onlyId){
+  const ps=(onlyId?[S.prod[onlyId]]:Object.values(S.prod)).filter(p=>p&&pTot(p)>0).sort((a,b)=>a.nombre.localeCompare(b.nombre));
+  if(!ps.length)return toast(onlyId?'Esa prenda no tiene stock para ofrecer':'No hay prendas con stock para compartir','bad');
+  openModal(`<h2 class="text-xl font-extrabold">Compartir stock</h2><p class="text-sm text-zinc-500 mb-3 pr-10">Se comparte solo lo que tiene stock, con el precio de venta (el costo nunca).</p>
+  ${ps.length>1?'<div class="flex gap-1.5 mb-2"><button class="chip h-9" data-act="shSel" data-v="1">Todas</button><button class="chip h-9" data-act="shSel" data-v="0">Ninguna</button></div>':''}
+  <div id="shList" class="space-y-1.5 max-h-[38vh] overflow-y-auto mb-3">${ps.map(p=>`<label class="flex items-center gap-3 p-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 cursor-pointer"><input type="checkbox" class="w-5 h-5 accent-emerald-500" value="${esc(p.id)}" checked>${miniFoto(p,44)}<span class="flex-1 min-w-0"><b class="block truncate">${esc(p.nombre)}</b><span class="text-xs text-zinc-500">${money(p.precio)} · ${pTot(p)} u.</span></span></label>`).join('')}</div>
+  <div class="flex flex-wrap gap-x-5 gap-y-2 mb-4 text-sm"><label class="flex items-center gap-2"><input type="checkbox" id="shPrecio" class="w-5 h-5 accent-emerald-500" checked> Mostrar precios</label><label class="flex items-center gap-2"><input type="checkbox" id="shCant" class="w-5 h-5 accent-emerald-500"> Mostrar cuántas quedan</label></div>
+  <div class="grid grid-cols-2 gap-2"><button class="btn btn-p col-span-2 h-14 text-base" data-act="shFotos" id="shFotosBtn">Compartir con fotos</button><button class="btn btn-s" data-act="shTexto">Compartir texto</button><a class="btn btn-s" id="shWa" href="#" target="_blank" rel="noopener">WhatsApp (texto)</a><button class="btn btn-s" data-act="shCopiar">Copiar texto</button><button class="btn btn-s" data-act="shBajar">Guardar imágenes</button></div>
+  <p class="text-xs text-zinc-500 mt-3">“Compartir” abre las apps de tu celular: WhatsApp, Facebook, Instagram, Mensajes… Cada prenda va como una imagen con su foto, precio, colores y talles.</p>`);
+  shUpd();}
+function shUpd(){const ps=shSelP();const a=$('#shWa');if(a)a.href='https://wa.me/?text='+encodeURIComponent(stockTexto(ps,shOpt()));const b=$('#shFotosBtn');if(b){b.disabled=!ps.length;b.textContent=ps.length>1?`Compartir con fotos (${ps.length})`:'Compartir con fotos'}shPrepare()}
+async function compartir(data){try{await navigator.share(data);return true}catch(e){if(e?.name==='AbortError')return true;return false}}
 
 /* ================== CLIENTES ================== */
 function rCli(){
@@ -710,7 +774,7 @@ const H={
   step:b=>{const i=$('#'+b.dataset.t);let v=(parseInt(i.value)||1)+(+b.dataset.d);v=Math.min(+i.dataset.max||9999,Math.max(1,v));i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}))},
   prodNuevo:()=>prodModal(),
   prodEdit:b=>prodModal(b.dataset.id),
-  prodDel:async b=>{const p=S.prod[b.dataset.id];if(!p||!await ask(`¿Eliminar “${p.nombre}” del inventario? Las ventas ya hechas no se borran.`,'Eliminar',true))return;await DB.del('productos',p.id);log('Eliminó prenda',p.nombre);toast('Prenda eliminada')},
+  prodDel:async b=>{const p=S.prod[b.dataset.id];if(!p||!await ask(`¿Eliminar “${p.nombre}” del inventario? Las ventas ya hechas no se borran.`,'Eliminar',true))return;await DB.del('productos',p.id);if(S.fotos[p.id])await DB.del('fotos',p.id);log('Eliminó prenda',p.nombre);toast('Prenda eliminada')},
   preset:b=>{const f=$('#pf');pfCap();f.talles.value=b.dataset.v==='Único'?'':b.dataset.v;pfGridR()},
   qsell:b=>qsellModal(b.dataset.id,b.dataset.k),
   qcart:()=>{const it=qItem();const p=S.prod[it.pid];if(it.cant>(+(p.stock?.[it.k]||0))-enCart(it.pid,it.k))return toast('No hay tanto stock','bad');const cli=$('#qCli').value.trim();S.cart.push(it);closeModal();setTab('venta');if(cli)$('#vCli').value=cli;rCart();vUpdVar();vCliInfo();toast('Agregado al carrito')},
@@ -733,10 +797,22 @@ const H={
   venDel:async b=>{const v=S.ven[b.dataset.id];if(!await ask(`¿Eliminar este registro para siempre?${v.anulada?'':'\n\nLas prendas vuelven al stock.'}`,'Eliminar',true))return;await DB.del('ventas',v.id);if(!v.anulada)await DB.reponer(v.items);log('Eliminó venta',`${cliNom(v)} · ${itemsTxt(v)} · ${money(v.total)}`);closeModal();toast('Registro eliminado')},
   pagoDel:async b=>{const v=S.ven[b.dataset.v],p=(v?.pagos||[]).find(x=>x.id===b.dataset.p);if(!p||!await ask(`¿Borrar el pago de ${money(p.monto)} del ${fmtF(p.fecha)}? El saldo vuelve a quedar pendiente.`,'Borrar pago',true))return;await DB.delPago(v.id,p);log('Borró pago',`${cliNom(v)} · ${money(p.monto)} · ${p.metodo}`);setTimeout(()=>venModal(v.id),150)},
   fbOff:async()=>{if(!await ask('¿Desconectar este dispositivo de la tienda? Los datos quedan guardados en Firebase; este dispositivo vuelve al modo local.','Desconectar',true))return;localStorage.removeItem(LS.setup);location.reload()},
-  expJSON:()=>{bajar(`respaldo-ventas-ropa-${hoy()}.json`,JSON.stringify({app:'ventas-ropa',version:1,exportado:new Date().toISOString(),config:{nombre:S.cfg.nombre,bajo:S.cfg.bajo},productos:Object.values(S.prod),clientes:Object.values(S.cli),ventas:Object.values(S.ven),actividad:S.act},null,1),'application/json');log('Exportó respaldo','JSON completo')},
+  expJSON:()=>{bajar(`respaldo-ventas-ropa-${hoy()}.json`,JSON.stringify({app:'ventas-ropa',version:1,exportado:new Date().toISOString(),config:{nombre:S.cfg.nombre,bajo:S.cfg.bajo},productos:Object.values(S.prod),clientes:Object.values(S.cli),ventas:Object.values(S.ven),actividad:S.act,fotos:Object.values(S.fotos)},null,1),'application/json');log('Exportó respaldo','JSON completo')},
   imp:()=>$('#impFile').click(),
   csv:b=>exportCSV(b.dataset.v),
   copyRules:()=>copiar(RULES),
+  fotoQuitar:()=>{pfFoto='';pfFotoCambio=true;pfFotoR()},
+  verFoto:b=>{const p=S.prod[b.dataset.id],f=S.fotos[b.dataset.id]?.img;if(!f)return;const back=$('#modal').classList.contains('hidden')?null:$('#mbody').innerHTML;openModal(`<img src="${esc(f)}" alt="" class="w-full rounded-2xl mb-3"><div class="font-bold text-lg">${esc(p?.nombre||'')}</div><div class="text-sm text-zinc-500 mb-3">${p?money(p.precio):''}</div><button class="btn btn-s w-full" data-act="mclose">Cerrar</button>`)},
+  share:b=>shareModal(b.dataset.id),
+  shSel:b=>{$$('#shList input[type=checkbox]').forEach(i=>i.checked=b.dataset.v==='1');shUpd()},
+  shFotos:async b=>{const ps=shSelP();if(!ps.length)return;if(ps.length>30)return toast('Elegí hasta 30 prendas por vez (WhatsApp no deja mandar más fotos juntas)','bad');
+    b.disabled=true;const txt=b.textContent;b.textContent='Preparando fotos…';let files;try{files=await shFiles()}finally{b.disabled=false;b.textContent=txt}
+    const text=stockTexto(ps,shOpt());
+    if(navigator.canShare?.({files})){if(await compartir(ps.length===1?{files,text}:{files}))return;b.textContent='Listo: tocá de nuevo para compartir';return}
+    files.forEach((f,i)=>setTimeout(()=>bajar(f.name,f,'image/jpeg'),i*350));toast('Este navegador no deja compartir fotos directo: las guardé en el dispositivo para que las mandes desde la galería','warn')},
+  shTexto:async()=>{const t=stockTexto(shSelP(),shOpt());if(navigator.share&&await compartir({text:t}))return;copiar(t)},
+  shCopiar:()=>copiar(stockTexto(shSelP(),shOpt())),
+  shBajar:async b=>{b.disabled=true;try{const fs=await shFiles();fs.forEach((f,i)=>setTimeout(()=>bajar(f.name,f,'image/jpeg'),i*350));toast(`Guardando ${fs.length} ${fs.length===1?'imagen':'imágenes'}`)}finally{b.disabled=false}},
   cambiarNombre:()=>openModal(`<h2 class="text-xl font-extrabold mb-4">Tu nombre</h2><form id="nmf" class="space-y-3"><input name="n" class="inp" required value="${esc(S.vend)}"><button class="btn btn-p w-full">Guardar</button></form>`),
   salir:async()=>{if(!await ask('¿Salir en este celular? Los datos de la tienda no se borran; para volver a entrar vas a necesitar el PIN.','Salir',true))return;['ropa_pin',LS.setup,LS.vend].forEach(k=>localStorage.removeItem(k));location.reload()},
   instalar:async()=>{if(!instEv){toast('Usá el menú del navegador: ⋮ → “Instalar app” (en iPhone: Compartir → “Agregar a inicio”)','warn');return}instEv.prompt();const r=await instEv.userChoice;instEv=null;instUI();if(r.outcome==='accepted')toast('App instalada')}
@@ -750,7 +826,7 @@ const SUB={
       // Si otro vendedor vendió mientras editabas, se respeta: se aplica solo la diferencia que vos cambiaste
       stock[k]=live?Math.max(0,(+(live.stock?.[k]||0))+ed-(+(pfOrig[k]||0))):ed}));
     const o={id:pfId||uid(),nombre,categoria:f.categoria.value.trim(),costo:r2(num(f.costo.value)),precio:r2(num(f.precio.value)),colores:cs,talles:ts,stock,creado:live?.creado||Date.now(),upd:Date.now()};
-    await DB.put('productos',o);log(pfId?'Editó prenda':'Nueva prenda',`${nombre} · ${sum(Object.values(stock),x=>x)} u. · ${money(o.precio)}`);closeModal();toast(pfId?'Prenda actualizada':'Prenda cargada')},
+    await DB.put('productos',o);if(pfFotoCambio){if(pfFoto)await DB.put('fotos',{id:o.id,img:pfFoto,upd:Date.now()});else if(S.fotos[o.id])await DB.del('fotos',o.id)}log(pfId?'Editó prenda':'Nueva prenda',`${nombre} · ${sum(Object.values(stock),x=>x)} u. · ${money(o.precio)}`);closeModal();toast(pfId?'Prenda actualizada':'Prenda cargada')},
   async qf(){const it=qItem(),total=it.cant*it.precio,cliName=$('#qCli').value.trim(),pago=pbRead($('#qPago'),total);if(pago.err)throw new UserErr(pago.err);if(pago.estado!=='pagado'&&!cliName)throw new UserErr('Para seña o fiado escribí el nombre del cliente');
     await registrarVenta({items:[it],cliName,tel:'',fecha:hoy(),nota:'',pago});closeModal();toast(pago.estado==='pagado'?`Vendido · ${money(total)}`:`Anotado · debe ${money(total-pago.monto)}`,pago.estado==='pagado'?'ok':'warn')},
   async cf(f){const id=f.dataset.id,nombre=f.nombre.value.trim(),tel=f.tel.value.trim();const dup=findCli(nombre);if(dup&&dup.id!==id)throw new UserErr('Ya existe un cliente con ese nombre');
@@ -781,6 +857,7 @@ document.addEventListener('input',e=>{const t=e.target;
   if(t.id==='aTema'){const d=t.value==='oscuro';document.documentElement.classList.toggle('dark',d);try{localStorage.setItem('ropa_tema',d?'oscuro':'claro')}catch(x){}return}
   if(t.closest('#pf')){if(t.name==='colores'||t.name==='talles'){pfCap();pfGridR()}else if(t.dataset.k)pfTotR();return}
   if(t.closest('#qf')){qUpd();return}
+  if(t.closest('#mbody')&&(t.closest('#shList')||t.id==='shPrecio'||t.id==='shCant')){shUpd();return}
   if(t.closest('#t-inventario'))return rInv();
   if(t.closest('#t-clientes'))return rCli();
   if(t.closest('#t-historial'))return rHis();
@@ -788,6 +865,9 @@ document.addEventListener('input',e=>{const t=e.target;
   if(t.id==='vColor'||t.id==='vTalle')return vUpdVar();
   if(t.id==='vCli')return vCliInfo();
 });
+document.addEventListener('change',async e=>{const t=e.target;if(!t.matches('[data-foto]'))return;const file=t.files?.[0];t.value='';if(!file)return;
+  const b=$('#pfFotoBox');if(b)b.innerHTML='<span class="text-xs">Ajustando…</span>';
+  try{pfFoto=await ajustarFoto(file);pfFotoCambio=true;pfFotoR()}catch(err){toast(errMsg(err),'bad');pfFotoR()}});
 $('#impFile').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{const d=JSON.parse(await file.text());if(!d||(!Array.isArray(d.productos)&&!Array.isArray(d.ventas)))throw new UserErr('Ese archivo no es un respaldo de esta app.');
   if(!await ask(`Respaldo del ${d.exportado?new Date(d.exportado).toLocaleString('es-UY'):'—'}:\n${(d.productos||[]).length} prendas, ${(d.clientes||[]).length} clientes, ${(d.ventas||[]).length} ventas.\n\nSe agregan a lo que ya tenés; los registros iguales se reemplazan por los del respaldo.`,'Restaurar'))return;
   if(S.mode==='fb'&&!navigator.onLine)throw new UserErr('Para restaurar un respaldo necesitás internet.');
