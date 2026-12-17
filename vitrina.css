@@ -163,13 +163,17 @@ button:disabled{opacity:.5;cursor:wait}
 @media (max-width:420px){.card-admin{grid-template-columns:1fr 1fr}.card-admin button:first-child{grid-column:1/-1}}
 
 /* Cómo comprar: una franja de cartel flúor */
-#como-comprar{background:var(--fluo);border-radius:28px;margin-top:24px;margin-bottom:24px;padding:clamp(32px,5vw,56px) clamp(20px,4vw,48px);max-width:calc(1200px - 2 * clamp(16px,4vw,40px));width:calc(100% - 2 * clamp(16px,4vw,40px))}
-.pasos{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,3vw,36px);counter-reset:paso}
-@media (max-width:760px){.pasos{grid-template-columns:1fr}}
-.pasos li{display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:start}
-.num{grid-row:span 2;width:40px;height:40px;border-radius:50%;background:var(--tinta);color:var(--fluo);display:flex;align-items:center;justify-content:center;font:800 16px var(--disp)}
-.pasos h3{font-size:21px;font-weight:800;letter-spacing:-.01em;margin:6px 0 4px}
-.pasos p{color:#2B2E4A;font-size:15px}
+#como-comprar{background:var(--fluo);border-radius:22px;margin-top:8px;margin-bottom:24px;padding:clamp(22px,3.5vw,36px) clamp(18px,3.5vw,36px);max-width:calc(1200px - 2 * clamp(16px,4vw,40px));width:calc(100% - 2 * clamp(16px,4vw,40px))}
+#como-comprar h2{font-size:clamp(26px,3.2vw,38px)}
+.pasos{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 24px}
+.pasos li{position:relative;display:grid;grid-template-columns:30px 1fr;column-gap:12px;align-items:start;align-content:start}
+.num{position:relative;z-index:1;grid-row:span 2;width:30px;height:30px;border-radius:50%;background:var(--tinta);color:var(--fluo);display:flex;align-items:center;justify-content:center;font:800 14px var(--disp)}
+.pasos h3{font-size:17px;font-weight:800;letter-spacing:-.01em;line-height:1.2;margin:5px 0 2px}
+.pasos p{color:#2B2E4A;font-size:14px;line-height:1.4}
+@media (max-width:760px){
+  .pasos{grid-template-columns:1fr;gap:14px}
+  .pasos li:not(:last-child)::after{content:"";position:absolute;left:14px;top:30px;bottom:-14px;border-left:2px dashed rgba(14,16,48,.45)}
+}
 
 /* Pie */
 .pie{background:var(--noche);color:#fff;margin-top:24px}
