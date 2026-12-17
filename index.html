@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,600..900&amp;family=Figtree:wght@400;500;600;700&amp;display=swap">
-<link rel="stylesheet" href="vitrina.css?v=13">
+<link rel="stylesheet" href="vitrina.css?v=14">
 </head>
 <body>
 <a class="saltar" href="#productos">Ir a los productos</a>
@@ -55,14 +55,8 @@
         <p class="hero-sub">Mirá las fotos, los talles y el precio. Tocá el botón y coordinamos todo por mensaje.</p>
         <a href="#productos" class="btn btn-osc">Ver la ropa</a>
       </div>
-      <div class="percha" role="group" aria-label="Tocá una prenda para ver esa ropa">
+      <div class="percha" role="group" aria-label="Tocá una prenda para ver esa ropa" hidden>
         <div class="riel"></div>
-        <button type="button" class="colg" style="--d:0;--e:1" data-cat="Remeras" aria-pressed="false"><span class="mece"><svg viewBox="0 0 120 176" aria-hidden="true"><path class="gancho" d="M54 14a6 6 0 1 1 6 6v10M24 50l36-20 36 20"/><g transform="translate(0 36)"><path d="M30 22l16-8h28l16 8 14 20-16 9-6-7v62H38V44l-6 7-16-9z" fill="#FF6B4A"/></g></svg><span class="colg-nom">Remeras</span></span></button>
-        <button type="button" class="colg" style="--d:1;--e:1" data-cat="Vestidos" aria-pressed="false"><span class="mece"><svg viewBox="0 0 120 176" aria-hidden="true"><path class="gancho" d="M54 14a6 6 0 1 1 6 6v10M24 50l36-20 36 20"/><g transform="translate(0 36)"><path d="M46 14h28l-2 18 12 6 18 82H18l18-82 12-6z" fill="#E4FF3A"/></g></svg><span class="colg-nom">Vestidos</span></span></button>
-        <button type="button" class="colg" style="--d:2;--e:1" data-cat="Pantalones" aria-pressed="false"><span class="mece"><svg viewBox="0 0 120 176" aria-hidden="true"><path class="gancho" d="M54 14a6 6 0 1 1 6 6v10M24 50l36-20 36 20"/><g transform="translate(0 36)"><path d="M38 14h44l6 108H66L60 52l-6 70H32z" fill="#FFFFFF"/></g></svg><span class="colg-nom">Pantalones</span></span></button>
-        <button type="button" class="colg" style="--d:3;--e:0.86" data-cat="Buzos" aria-pressed="false"><span class="mece"><svg viewBox="0 0 120 176" aria-hidden="true"><path class="gancho" d="M54 14a6 6 0 1 1 6 6v10M24 50l36-20 36 20"/><g transform="translate(0 36)"><path d="M44 14h32l12 8 14 46-14 4-6-24v72H38V48l-6 24-14-4 14-46z" fill="#F15BB5"/></g></svg><span class="colg-nom">Buzos</span></span></button>
-        <button type="button" class="colg" style="--d:4;--e:0.8" data-cat="Camperas" aria-pressed="false"><span class="mece"><svg viewBox="0 0 120 176" aria-hidden="true"><path class="gancho" d="M54 14a6 6 0 1 1 6 6v10M24 50l36-20 36 20"/><g transform="translate(0 36)"><path d="M44 14h32l14 10 12 50-14 4-4-20v64H36V58l-4 20-14-4 12-50zM60 18v100" fill="#2EC4B6"/></g></svg><span class="colg-nom">Camperas</span></span></button>
-        <button type="button" class="colg" style="--d:5;--e:0.84" data-cat="Ropa interior" aria-pressed="false"><span class="mece"><svg viewBox="0 0 120 176" aria-hidden="true"><path class="gancho" d="M54 14a6 6 0 1 1 6 6v10M24 50l36-20 36 20"/><g transform="translate(0 36)"><path d="M28 16h64v14H28zM28 30h64l6 46H66l-6-20-6 20H22z" fill="#9B5DE5"/></g></svg><span class="colg-nom colg-nom-2">Ropa interior</span></span></button>
       </div>
     </section>
   </div>
@@ -188,6 +182,7 @@
       <label>Categoría<select name="categoria" id="selCat"></select></label>
       <label>Precio ($)<input name="precio" type="number" inputmode="numeric" min="0" max="10000000" step="1" required placeholder="Ej: 450"></label>
     </div>
+    <label id="catNuevaLbl" hidden>Nombre de la categoría nueva<input name="catNueva" id="catNueva" maxlength="30" placeholder="Ej: Shorts"></label>
     <label>Talles<input name="talles" maxlength="80" placeholder="Ej: S, M, L, XL"></label>
     <label>Colores<input name="colores" maxlength="80" placeholder="Ej: Negro, azul, gris"></label>
     <label class="check"><input type="checkbox" name="visible" checked> Mostrar en la tienda</label>
@@ -216,6 +211,6 @@
 
 <div id="aviso" class="aviso" role="status" hidden></div>
 
-<script type="module" src="vitrina.js?v=12"></script>
+<script type="module" src="vitrina.js?v=13"></script>
 </body>
 </html>

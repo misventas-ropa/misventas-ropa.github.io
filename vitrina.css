@@ -93,7 +93,7 @@ button:disabled{opacity:.5;cursor:wait}
 .percha{position:relative;aspect-ratio:2/1;overflow:hidden;margin-top:-8px}
 .riel{position:absolute;left:0;right:0;top:14px;height:6px;border-radius:6px;background:#fff;box-shadow:0 3px 0 rgba(14,16,48,.18);animation:riel .6s var(--sale) both}
 @keyframes riel{from{transform:scaleX(0)}to{transform:none}}
-.colg{position:absolute;top:2px;width:22%;left:calc(var(--d) * 15.6%);background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;cursor:pointer;transition:opacity .3s var(--sale);
+.colg{position:absolute;top:2px;width:22%;left:0;background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;cursor:pointer;transition:opacity .3s var(--sale);
   animation:baja 1s cubic-bezier(.3,1.25,.55,1) both;animation-delay:calc(var(--d) * 170ms + 350ms)}
 .mece{display:flex;flex-direction:column;align-items:center;transform-origin:50% 6px;
   animation:golpe 1.5s var(--sale) calc(var(--d) * 170ms + 1.15s) backwards,mece 3.8s ease-in-out calc(var(--d) * 170ms + 2.65s) infinite alternate}

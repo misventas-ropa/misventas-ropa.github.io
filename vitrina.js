@@ -156,8 +156,86 @@ if (!quieto) {
     obsSube.observe(el);
   });
 }
-// Tocar o pasar el mouse por una prenda del perchero la vuelve a hamacar
-document.querySelectorAll('.percha .colg').forEach((c) => {
+// ---------- categorías y perchero ----------
+// Categorías que tienen al menos una prenda: las de siempre en su orden, después las nuevas y "Otros" al final
+function categoriasConPrendas() {
+  const hay = [...new Set(S.prendas.map((p) => limpiar(p.categoria, 30)).filter(Boolean))];
+  const base = CATEGORIAS.filter((c) => c !== 'Otros' && hay.includes(c));
+  const nuevas = hay.filter((c) => !CATEGORIAS.includes(c)).sort((x, y) => x.localeCompare(y, 'es'));
+  return [...base, ...nuevas, ...(hay.includes('Otros') ? ['Otros'] : [])];
+}
+const FORMAS = {
+  rem: 'M30 22l16-8h28l16 8 14 20-16 9-6-7v62H38V44l-6 7-16-9z',
+  buzo: 'M44 14h32l12 8 14 46-14 4-6-24v72H38V48l-6 24-14-4 14-46z',
+  vest: 'M46 14h28l-2 18 12 6 18 82H18l18-82 12-6z',
+  pant: 'M38 14h44l6 108H66L60 52l-6 70H32z',
+  camp: 'M44 14h32l14 10 12 50-14 4-4-20v64H36V58l-4 20-14-4 12-50zM60 18v100',
+  box: 'M28 16h64v14H28zM28 30h64l6 46H66l-6-20-6 20H22z',
+  short: 'M32 16h56l8 66H66l-6-36-6 36H24z',
+  pollera: 'M42 16h36v12l18 72H24l18-72z',
+  gorro: 'M30 92c0-30 14-52 30-52s30 22 30 52zM26 92h68v14H26zM60 26a7 7 0 1 1 0 14a7 7 0 1 1 0-14',
+  doblada: 'M28 20h64v80H28zM48 20l12 14 12-14'
+};
+const COLOR_FIJO = { Remeras: '#FF6B4A', Vestidos: '#E4FF3A', Pantalones: '#FFFFFF', Buzos: '#F15BB5', Camperas: '#2EC4B6', 'Ropa interior': '#9B5DE5', Accesorios: '#00BBF9', Otros: '#FFB703' };
+const COLORES_EXTRA = ['#FFB703', '#00BBF9', '#FF6B4A', '#2EC4B6', '#F15BB5', '#E4FF3A', '#9B5DE5', '#FFFFFF'];
+// Elige el dibujo según el nombre de la categoría (sirve también para categorías nuevas)
+function formaDe(cat) {
+  const c = cat.toLowerCase();
+  if (/interior|b[oó]xer|bombacha|corpi|sost[eé]n|lencer|media/.test(c)) return ['box', 0.84];
+  if (/short|bermuda/.test(c)) return ['short', 0.84];
+  if (/pollera|falda/.test(c)) return ['pollera', 0.9];
+  if (/campera|abrigo|chaqueta|tapado|parka/.test(c)) return ['camp', 0.8];
+  if (/buzo|saco|sweater|su[eé]ter|canguro|polar/.test(c)) return ['buzo', 0.86];
+  if (/remera|musculosa|camis|blusa|top|polo/.test(c)) return ['rem', 1];
+  if (/vestido|enterito/.test(c)) return ['vest', 1];
+  if (/pantal|jean|calza|jogg|babucha/.test(c)) return ['pant', 1];
+  if (/accesorio|gorr|cartera|bolso|bufanda|cintur/.test(c)) return ['gorro', 0.8];
+  return ['doblada', 0.84];
+}
+const SVGNS = 'http://www.w3.org/2000/svg';
+function prendaColgada(cat, i) {
+  const [forma, escala] = formaDe(cat);
+  const s = document.createElementNS(SVGNS, 'svg');
+  s.setAttribute('viewBox', '0 0 120 176'); s.setAttribute('aria-hidden', 'true');
+  const gancho = document.createElementNS(SVGNS, 'path');
+  gancho.setAttribute('class', 'gancho'); gancho.setAttribute('d', 'M54 14a6 6 0 1 1 6 6v10M24 50l36-20 36 20');
+  const g = document.createElementNS(SVGNS, 'g'); g.setAttribute('transform', 'translate(0 36)');
+  const ropa = document.createElementNS(SVGNS, 'path');
+  ropa.setAttribute('d', FORMAS[forma]);
+  ropa.setAttribute('fill', COLOR_FIJO[cat] || COLORES_EXTRA[i % COLORES_EXTRA.length]);
+  g.append(ropa); s.append(gancho, g);
+  const nom = h('span', { class: 'colg-nom' + (cat.length > 10 ? ' colg-nom-2' : '') }, cat);
+  const b = h('button', { type: 'button', class: 'colg', 'data-cat': cat, 'aria-pressed': 'false' }, h('span', { class: 'mece' }, s, nom));
+  b.style.setProperty('--e', escala);
+  engancharColg(b);
+  return b;
+}
+let perchaFirma = null;
+function armarPercha() {
+  const cont = document.querySelector('.percha');
+  if (!cont) return;
+  const cats = categoriasConPrendas();
+  const firma = cats.join('|');
+  if (firma !== perchaFirma) {
+    perchaFirma = firma;
+    cont.querySelectorAll('.colg').forEach((c) => c.remove());
+    const n = cats.length;
+    // Ancho de cada prenda según cuántas haya, y repartidas a lo largo del caño
+    const w = Math.min(26, 135 / Math.max(n, 1));
+    const paso = n > 1 ? (100 - w) / (n - 1) : 0;
+    cats.forEach((cat, i) => {
+      const b = prendaColgada(cat, i);
+      b.style.setProperty('--d', i);
+      b.style.width = w + '%';
+      b.style.left = (n > 1 ? i * paso : (100 - w) / 2) + '%';
+      cont.append(b);
+    });
+    cont.hidden = !n;
+  }
+  marcarPercha();
+}
+// Tocar o pasar el mouse por una prenda del perchero la vuelve a hamacar, y filtra esa categoría
+function engancharColg(c) {
   const m = c.querySelector('.mece');
   let anim = null;
   const empujar = (dir) => {
@@ -171,21 +249,16 @@ document.querySelectorAll('.percha .colg').forEach((c) => {
   };
   c.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') empujar(e.movementX < 0 ? -1 : 1); });
   c.addEventListener('pointerdown', () => empujar(Math.random() < 0.5 ? -1 : 1));
-  // Cada prenda del perchero es un filtro: la remera muestra las remeras, el pantalón los pantalones…
   c.addEventListener('click', () => {
     const cat = c.dataset.cat;
     if (S.filtro === cat) { S.filtro = 'Todas'; pintarPrendas(); return; }
-    if (S.cargado && !S.prendas.some((p) => p.categoria === cat)) {
-      aviso('Por ahora no hay ' + cat.toLowerCase() + '. ¡Escribinos y te avisamos!');
-      return;
-    }
     S.filtro = cat;
     pintarPrendas();
     const f = $('#filtros'), ch = f.querySelector('.chip[aria-pressed="true"]');
     if (ch) f.scrollLeft = ch.offsetLeft - f.offsetLeft - (f.clientWidth - ch.clientWidth) / 2;
     document.getElementById('productos').scrollIntoView({ behavior: quieto ? 'auto' : 'smooth', block: 'start' });
   });
-});
+}
 function marcarPercha() {
   let alguna = false;
   document.querySelectorAll('.percha .colg').forEach((c) => {
@@ -216,7 +289,7 @@ function escuchar() {
 }
 
 function pintarFiltros() {
-  const cats = ['Todas', ...CATEGORIAS.filter((c) => S.prendas.some((p) => p.categoria === c))];
+  const cats = ['Todas', ...categoriasConPrendas()];
   if (!cats.includes(S.filtro)) S.filtro = 'Todas';
   $('#filtros').replaceChildren(...(cats.length > 2 ? cats.map((c) =>
     h('button', { type: 'button', class: 'chip', 'aria-pressed': String(c === S.filtro), onclick: () => { S.filtro = c; pintarPrendas(); } }, c)
@@ -262,7 +335,7 @@ function pintarPrendas() {
   const lista = S.prendas.filter((p) => S.filtro === 'Todas' || p.categoria === S.filtro);
   $('#grilla').replaceChildren(...lista.map(tarjeta));
   animarTarjetas($('#grilla'), lista.map((p) => p.id));
-  marcarPercha();
+  armarPercha();
   const total = S.prendas.length;
   const ocultas = S.admin ? S.prendas.filter((p) => !p.visible).length : 0;
   $('#cuenta').textContent = total ? `${total} ${total === 1 ? 'prenda' : 'prendas'}` + (ocultas ? ` · ${ocultas} ${ocultas === 1 ? 'oculta' : 'ocultas'}` : '') : '';
@@ -428,7 +501,17 @@ $('#btnSalir').addEventListener('click', async () => { await signOut(auth); avis
 
 // ---------- editar prendas ----------
 let editando = null, fotoNueva;
-$('#selCat').replaceChildren(...CATEGORIAS.map((c) => h('option', { value: c }, c)));
+function opcionesCategoria(actual) {
+  const todas = [...CATEGORIAS.filter((c) => c !== 'Otros'), ...categoriasConPrendas().filter((c) => !CATEGORIAS.includes(c)), 'Otros'];
+  if (actual && !todas.includes(actual)) todas.splice(todas.length - 1, 0, actual);
+  $('#selCat').replaceChildren(...todas.map((c) => h('option', { value: c }, c)), h('option', { value: '__nueva' }, '+ Nueva categoría…'));
+}
+opcionesCategoria();
+$('#selCat').addEventListener('change', () => {
+  const nueva = $('#selCat').value === '__nueva';
+  $('#catNuevaLbl').hidden = !nueva;
+  if (nueva) $('#catNueva').focus();
+});
 
 function verFoto(src) {
   const box = $('#fotoPrev');
@@ -446,7 +529,11 @@ function abrirPrenda(p) {
   $('#btnGuardar').textContent = p ? 'Guardar cambios' : 'Guardar prenda';
   $('#prendaErr').textContent = '';
   f.nombre.value = p ? limpiar(p.nombre, 80) : '';
-  f.categoria.value = p && CATEGORIAS.includes(p.categoria) ? p.categoria : CATEGORIAS[0];
+  const catActual = p ? limpiar(p.categoria, 30) : '';
+  opcionesCategoria(catActual);
+  f.categoria.value = catActual || CATEGORIAS[0];
+  f.catNueva.value = '';
+  $('#catNuevaLbl').hidden = true;
   f.talles.value = p ? limpiar(p.talles, 80) : '';
   f.colores.value = p ? limpiar(p.colores, 80) : '';
   f.precio.value = p ? Math.round(Number(p.precio) || 0) : '';
@@ -510,9 +597,17 @@ $('#fPrenda').addEventListener('submit', async (e) => {
   const precio = Math.round(Number(f.precio.value));
   if (!nombre) { $('#prendaErr').textContent = 'Poné el nombre de la prenda.'; return; }
   if (f.precio.value === '' || !Number.isFinite(precio) || precio < 0 || precio > 10000000) { $('#prendaErr').textContent = 'Poné un precio válido.'; return; }
+  let categoria = f.categoria.value;
+  if (categoria === '__nueva') {
+    let c = limpiar(f.catNueva.value, 30);
+    if (c.length < 2) { $('#prendaErr').textContent = 'Escribí el nombre de la categoría nueva.'; $('#catNueva').focus(); return; }
+    c = c.charAt(0).toUpperCase() + c.slice(1);
+    // Si ya existe con otras mayúsculas, se usa la que ya está
+    categoria = [...CATEGORIAS, ...categoriasConPrendas()].find((x) => x.toLowerCase() === c.toLowerCase()) || c;
+  } else categoria = limpiar(categoria, 30) || 'Otros';
   const datos = {
     nombre,
-    categoria: CATEGORIAS.includes(f.categoria.value) ? f.categoria.value : 'Otros',
+    categoria,
     talles: limpiar(f.talles.value, 80),
     colores: limpiar(f.colores.value, 80),
     precio,
