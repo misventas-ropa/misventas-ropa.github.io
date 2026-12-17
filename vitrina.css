@@ -51,7 +51,7 @@ button:disabled{opacity:.5;cursor:wait}
 
 /* Cabecera (sobre el azul del puesto) */
 .cab{position:sticky;top:0;z-index:20;overflow:visible;background:var(--azul);color:#fff;transition:box-shadow .2s}
-.admin:not([hidden])+.cab{position:static}
+.admin:not([hidden])+.cab{position:relative}
 .cab-in{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px}
 .marca{font-family:var(--disp);font-weight:800;font-size:24px;line-height:1.1;text-decoration:none;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variation-settings:"wdth" 85}
 .cab .btn-borde{color:#fff;border-color:rgba(255,255,255,.6)}
