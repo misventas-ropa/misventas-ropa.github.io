@@ -114,7 +114,7 @@ function pintarDatos() {
   if (ig) { $('#pieIg').href = 'https://www.instagram.com/' + ig + '/'; $('#pieIg').textContent = 'Instagram · @' + ig; }
   $('#pieIgLi').hidden = !ig;
   const zona = limpiar(S.cfg.zona, 120);
-  $('#zonaTxt').textContent = zona || 'Acordamos el pago y la entrega por mensaje.';
+  $('#zonaTxt').textContent = zona || 'Te respondemos por WhatsApp y acordamos juntos cómo pagás y dónde te la entregamos.';
   pintarPrendas();
 }
 
