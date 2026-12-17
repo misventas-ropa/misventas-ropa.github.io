@@ -1,4 +1,4 @@
-// Tienda pública de Ventas de Ropa.
+// Página pública de la tienda de ropa.
 // Los clientes solo ven las prendas marcadas como visibles.
 // Para editar hay que entrar con correo y contraseña; las reglas de Firebase
 // solo dejan escribir a la cuenta administradora.
@@ -18,13 +18,13 @@ const CATEGORIAS = ['Remeras', 'Buzos', 'Camperas', 'Pantalones', 'Vestidos', 'R
 const FOTO_OK = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
 const FOTO_MAX = 300000;
 
-// Nombre propio para que la sesión de la tienda no se mezcle con la de la app /tienda
+// Nombre propio para que la sesión de esta página no se mezcle con la de la app /tienda
 const app = initializeApp(CONFIG, 'vitrina');
 const db = getFirestore(app);
 const auth = getAuth(app);
 
 const $ = (s) => document.querySelector(s);
-const S = { cfg: {}, prendas: [], admin: null, filtro: 'Todas', unsub: null };
+const S = { cfg: {}, prendas: [], cargado: false, admin: null, filtro: 'Todas', unsub: null };
 
 // ---------- utilidades ----------
 function h(tag, attrs = {}, ...hijos) {
@@ -38,8 +38,19 @@ function h(tag, attrs = {}, ...hijos) {
   for (const c of hijos.flat()) if (c !== null && c !== undefined && c !== false) el.append(c instanceof Node ? c : document.createTextNode(String(c)));
   return el;
 }
+function svg(d, extra) {
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'ico'); s.setAttribute('aria-hidden', 'true');
+  for (const x of [].concat(d)) { const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', x); s.append(p); }
+  if (extra) s.append(extra);
+  return s;
+}
+const PERCHA = () => svg('M12 7a2 2 0 1 1 2-2M12 7v2l9 6.5a1 1 0 0 1-.6 1.8H3.6a1 1 0 0 1-.6-1.8L12 9');
+const ICO_WA = () => svg('M20.5 11.6a8.5 8.5 0 0 1-12.6 7.5L3.5 20.5l1.4-4.3A8.5 8.5 0 1 1 20.5 11.6z');
+
 const plata = (n) => '$ ' + Math.round(Number(n) || 0).toLocaleString('es-UY');
-const limpiar = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max);
+const limpiar = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
+const fotoValida = (f) => typeof f === 'string' && f.length < FOTO_MAX && FOTO_OK.test(f);
 let avisoT;
 function aviso(txt) {
   const a = $('#aviso'); a.textContent = txt; a.hidden = false;
@@ -57,18 +68,24 @@ function igUsuario(v) {
 function waNumero() {
   let n = String(S.cfg.whatsapp || '').replace(/\D/g, '');
   if (!n) return '';
-  if (n.startsWith('0')) n = '598' + n.slice(1);
-  else if (n.length <= 8) n = '598' + n;
-  return n;
+  if (n.startsWith('598')) return n;
+  if (n.startsWith('0')) n = n.slice(1);
+  return '598' + n;
+}
+// 099732248 -> 099 732 248
+function waLindo() {
+  const n = String(S.cfg.whatsapp || '').replace(/\D/g, '');
+  return n.length === 9 && n.startsWith('09') ? n.replace(/^(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3') : limpiar(S.cfg.whatsapp, 20);
 }
 function waLink(texto) {
   const n = waNumero();
   return n ? 'https://wa.me/' + n + '?text=' + encodeURIComponent(texto) : '';
 }
 function ponerLink(a, url) {
-  if (url) { a.href = url; a.removeAttribute('aria-disabled'); }
-  else { a.removeAttribute('href'); a.setAttribute('aria-disabled', 'true'); }
+  if (url) { a.href = url; a.removeAttribute('aria-disabled'); a.removeAttribute('tabindex'); }
+  else { a.removeAttribute('href'); a.setAttribute('aria-disabled', 'true'); a.setAttribute('tabindex', '-1'); }
 }
+const msjPrenda = (p) => `Hola! Me interesa "${limpiar(p.nombre, 80)}" (${plata(p.precio)}). ¿Lo tenés en mi talle?`;
 function errorTexto(e) {
   const c = String(e && e.code || '');
   if (c.includes('permission-denied')) return 'Esta cuenta no tiene permiso para cambiar la tienda.';
@@ -86,19 +103,18 @@ onSnapshot(doc(db, 'vitrina', 'config'), (snap) => {
 
 function pintarDatos() {
   const nombre = limpiar(S.cfg.nombre, 60) || 'Mi Tienda';
-  document.title = nombre + ' · Ropa';
-  $('#marca').textContent = nombre;
-  $('#pieNombre').textContent = nombre;
-  const wa = waLink('Hola! Quiero consultar por la ropa.');
+  document.title = nombre + ' · Tienda de ropa';
+  for (const id of ['#marca', '#pieNombre', '#pieNombre2']) $(id).textContent = nombre;
+  const wa = waLink('Hola! Quiero hacer una consulta.');
   ponerLink($('#waHeader'), wa);
+  $('#waHeader').setAttribute('aria-label', 'Escribinos por WhatsApp');
   ponerLink($('#pieWa'), wa);
-  $('#pieWa').textContent = S.cfg.whatsapp ? 'WhatsApp: ' + limpiar(S.cfg.whatsapp, 20) : 'WhatsApp';
+  $('#pieWa').textContent = S.cfg.whatsapp ? 'WhatsApp · ' + waLindo() : 'WhatsApp';
   const ig = igUsuario(S.cfg.instagram);
-  const pieIg = $('#pieIg');
-  if (ig) { pieIg.href = 'https://instagram.com/' + ig; pieIg.textContent = 'Instagram: @' + ig; pieIg.hidden = false; }
-  else pieIg.hidden = true;
+  if (ig) { $('#pieIg').href = 'https://www.instagram.com/' + ig + '/'; $('#pieIg').textContent = 'Instagram · @' + ig; }
+  $('#pieIgLi').hidden = !ig;
   const zona = limpiar(S.cfg.zona, 120);
-  $('#zonaTxt').textContent = 'Efectivo o transferencia. ' + (zona || 'Retiro o envío a coordinar.');
+  $('#zonaTxt').textContent = zona || 'Acordamos el pago y la entrega por mensaje.';
   pintarPrendas();
 }
 
@@ -109,11 +125,14 @@ function escuchar() {
   const q = S.admin ? col : query(col, where('visible', '==', true));
   S.unsub = onSnapshot(q, (snap) => {
     S.prendas = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.orden || 0) - (a.orden || 0));
+    S.cargado = true;
     pintarPrendas();
   }, (e) => {
     console.error(e);
-    S.prendas = [];
+    S.prendas = []; S.cargado = true;
     $('#grilla').replaceChildren();
+    $('#cuenta').textContent = '';
+    $('#estado').hidden = false;
     $('#estado').textContent = 'No se pudieron cargar las prendas. Probá de nuevo en un rato.';
   });
 }
@@ -122,54 +141,71 @@ function pintarFiltros() {
   const cats = ['Todas', ...CATEGORIAS.filter((c) => S.prendas.some((p) => p.categoria === c))];
   if (!cats.includes(S.filtro)) S.filtro = 'Todas';
   $('#filtros').replaceChildren(...(cats.length > 2 ? cats.map((c) =>
-    h('button', { type: 'button', class: 'pill', 'aria-pressed': String(c === S.filtro), onclick: () => { S.filtro = c; pintarPrendas(); } }, c)
+    h('button', { type: 'button', class: 'chip', 'aria-pressed': String(c === S.filtro), onclick: () => { S.filtro = c; pintarPrendas(); } }, c)
   ) : []));
 }
 
-const PERCHA = () => {
-  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  s.setAttribute('width', '48'); s.setAttribute('height', '48'); s.setAttribute('viewBox', '0 0 24 24');
-  s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '1.5');
-  s.setAttribute('aria-hidden', 'true');
-  const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-  p.setAttribute('d', 'M12 7a2 2 0 1 1 2-2M12 7v2l9 6.5a1 1 0 0 1-.6 1.8H3.6a1 1 0 0 1-.6-1.8L12 9');
-  s.append(p); return s;
-};
+function fotoDe(p, alt) {
+  return fotoValida(p.foto) ? h('img', { src: p.foto, alt, loading: 'lazy', decoding: 'async' }) : h('div', { class: 'sinfoto' }, PERCHA());
+}
 
 function tarjeta(p) {
-  const nombre = limpiar(p.nombre, 80);
-  const foto = typeof p.foto === 'string' && p.foto.length < FOTO_MAX && FOTO_OK.test(p.foto)
-    ? h('img', { class: 'card-foto', src: p.foto, alt: nombre, loading: 'lazy' })
-    : h('div', { class: 'card-sinfoto' }, PERCHA());
+  const nombre = limpiar(p.nombre, 80) || 'Prenda';
   const talles = limpiar(p.talles, 80);
-  const link = waLink(`Hola! Me interesa: ${nombre} (${plata(p.precio)}). ¿Lo tenés en mi talle?`);
-  const pedir = h('a', { class: 'btn btn-verde', target: '_blank', rel: 'noopener noreferrer' }, link ? 'Pedir por WhatsApp' : 'WhatsApp sin configurar');
+  const link = waLink(msjPrenda(p));
+  const pedir = h('a', { class: 'pedir', target: '_blank', rel: 'noopener noreferrer' }, ICO_WA(), link ? 'Pedir por WhatsApp' : 'Sin WhatsApp');
   ponerLink(pedir, link);
-  const cuerpo = h('div', { class: 'card-cuerpo' },
-    h('span', { class: 'card-cat' }, limpiar(p.categoria, 30)),
+  const img = h('button', { type: 'button', class: 'card-img', 'aria-label': 'Ver ' + nombre, onclick: () => verPrenda(p) },
+    fotoDe(p, nombre),
+    S.admin && !p.visible ? h('span', { class: 'oculta-tag' }, 'Oculta') : null
+  );
+  const info = h('div', { class: 'card-info' },
+    h('p', { class: 'cat' }, limpiar(p.categoria, 30)),
     h('h3', {}, nombre),
-    talles ? h('span', { class: 'card-talles' }, 'Talles: ' + talles) : null,
-    h('span', { class: 'card-precio' }, plata(p.precio)),
+    talles ? h('p', { class: 'talles' }, 'Talles ' + talles) : null,
+    h('p', { class: 'precio' }, plata(p.precio)),
     pedir
   );
   if (S.admin) {
-    if (!p.visible) cuerpo.prepend(h('span', { class: 'marca-oculta' }, 'OCULTA · no la ven los clientes'));
-    cuerpo.append(h('div', { class: 'card-admin' },
-      h('button', { type: 'button', class: 'btn btn-claro', onclick: () => abrirPrenda(p) }, 'Editar'),
-      h('button', { type: 'button', class: 'btn btn-claro', onclick: () => cambiarVisible(p) }, p.visible ? 'Ocultar' : 'Mostrar'),
-      h('button', { type: 'button', class: 'btn btn-claro', onclick: () => borrar(p) }, 'Borrar')
+    info.append(h('div', { class: 'card-admin' },
+      h('button', { type: 'button', onclick: () => abrirPrenda(p) }, 'Editar'),
+      h('button', { type: 'button', onclick: (e) => cambiarVisible(p, e.currentTarget) }, p.visible ? 'Ocultar' : 'Mostrar'),
+      h('button', { type: 'button', class: 'borrar', onclick: () => borrar(p) }, 'Borrar')
     ));
   }
-  return h('article', { class: 'card' + (p.visible ? '' : ' oculta') }, foto, cuerpo);
+  return h('article', { class: 'card' + (p.visible ? '' : ' oculta') }, img, info);
 }
 
 function pintarPrendas() {
+  if (!S.cargado) return;
   pintarFiltros();
   const lista = S.prendas.filter((p) => S.filtro === 'Todas' || p.categoria === S.filtro);
   $('#grilla').replaceChildren(...lista.map(tarjeta));
-  $('#estado').textContent = lista.length ? '' : (S.admin ? 'Todavía no hay prendas. Tocá "+ Agregar prenda".' : 'Pronto vas a ver la ropa acá.');
-  $('#estado').hidden = !!lista.length;
+  const total = S.prendas.length;
+  const ocultas = S.admin ? S.prendas.filter((p) => !p.visible).length : 0;
+  $('#cuenta').textContent = total ? `${total} ${total === 1 ? 'prenda' : 'prendas'}` + (ocultas ? ` · ${ocultas} ${ocultas === 1 ? 'oculta' : 'ocultas'}` : '') : '';
+  const est = $('#estado');
+  est.hidden = !!lista.length;
+  est.textContent = lista.length ? '' : (S.admin ? 'Todavía no hay prendas. Tocá "+ Agregar prenda".' : 'Muy pronto vas a ver la ropa acá.');
 }
+
+// ---------- ver una prenda en grande ----------
+function verPrenda(p) {
+  const nombre = limpiar(p.nombre, 80) || 'Prenda';
+  $('#verFoto').replaceChildren(fotoValida(p.foto) ? h('img', { src: p.foto, alt: nombre }) : PERCHA());
+  $('#verCat').textContent = limpiar(p.categoria, 30);
+  $('#verNombre').textContent = nombre;
+  $('#verPrecio').textContent = plata(p.precio);
+  const talles = limpiar(p.talles, 80);
+  $('#verTalles').textContent = talles ? 'Talles ' + talles : '';
+  $('#verTalles').hidden = !talles;
+  const a = $('#verWa');
+  const link = waLink(msjPrenda(p));
+  a.replaceChildren(ICO_WA(), link ? 'Pedir por WhatsApp' : 'WhatsApp sin configurar');
+  ponerLink(a, link);
+  $('#dlgVer').showModal();
+}
+$('#dlgVer').addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
 
 // ---------- sesión ----------
 onAuthStateChanged(auth, (u) => {
@@ -181,6 +217,7 @@ onAuthStateChanged(auth, (u) => {
 });
 
 document.querySelectorAll('[data-cerrar]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
+$('#anio').textContent = new Date().getFullYear();
 
 $('#btnEntrar').addEventListener('click', () => { $('#fLogin').reset(); $('#loginErr').textContent = ''; $('#dlgLogin').showModal(); });
 $('#fLogin').addEventListener('submit', async (e) => {
@@ -200,7 +237,7 @@ $('#fLogin').addEventListener('submit', async (e) => {
 $('#btnSalir').addEventListener('click', async () => { await signOut(auth); aviso('Saliste del modo edición.'); });
 
 // ---------- editar prendas ----------
-let editando = null, fotoNueva = null;
+let editando = null, fotoNueva;
 $('#selCat').replaceChildren(...CATEGORIAS.map((c) => h('option', { value: c }, c)));
 
 function verFoto(src) {
@@ -216,31 +253,33 @@ function abrirPrenda(p) {
   editando = p || null; fotoNueva = undefined;
   const f = $('#fPrenda'); f.reset();
   $('#prendaTit').textContent = p ? 'Editar prenda' : 'Nueva prenda';
+  $('#btnGuardar').textContent = p ? 'Guardar cambios' : 'Guardar prenda';
   $('#prendaErr').textContent = '';
   f.nombre.value = p ? limpiar(p.nombre, 80) : '';
   f.categoria.value = p && CATEGORIAS.includes(p.categoria) ? p.categoria : CATEGORIAS[0];
   f.talles.value = p ? limpiar(p.talles, 80) : '';
   f.precio.value = p ? Math.round(Number(p.precio) || 0) : '';
   f.visible.checked = p ? !!p.visible : true;
-  verFoto(p && FOTO_OK.test(p.foto || '') ? p.foto : '');
+  verFoto(p && fotoValida(p.foto) ? p.foto : '');
   $('#dlgPrenda').showModal();
 }
 $('#btnNueva').addEventListener('click', () => abrirPrenda(null));
 
-// Achica la foto: cuadrada, la prenda entera y liviana para que cargue rápido
+// Achica la foto: formato vertical 4:5, la prenda entera y liviana para que cargue rápido
 async function ajustarFoto(file) {
   if (!file.type.startsWith('image/')) throw new Error('tipo');
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = url; });
-    const L = 800, c = document.createElement('canvas'); c.width = c.height = L;
+    const W = 800, H = 1000, c = document.createElement('canvas'); c.width = W; c.height = H;
     const x = c.getContext('2d');
-    x.fillStyle = '#F4EFE8'; x.fillRect(0, 0, L, L);
-    const k = Math.min(L / img.naturalWidth, L / img.naturalHeight);
+    x.fillStyle = '#F1EFEA'; x.fillRect(0, 0, W, H);
+    const k = Math.min(W / img.naturalWidth, H / img.naturalHeight);
     const w = img.naturalWidth * k, hh = img.naturalHeight * k;
-    x.drawImage(img, (L - w) / 2, (L - hh) / 2, w, hh);
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(img, (W - w) / 2, (H - hh) / 2, w, hh);
     let q = 0.82, d = c.toDataURL('image/jpeg', q);
-    while (d.length > 200000 && q > 0.4) { q -= 0.08; d = c.toDataURL('image/jpeg', q); }
+    while (d.length > 220000 && q > 0.4) { q -= 0.08; d = c.toDataURL('image/jpeg', q); }
     if (d.length >= FOTO_MAX) throw new Error('grande');
     return d;
   } finally { URL.revokeObjectURL(url); }
@@ -248,8 +287,10 @@ async function ajustarFoto(file) {
 document.querySelectorAll('[data-foto]').forEach((inp) => inp.addEventListener('change', async (e) => {
   const file = e.target.files[0]; e.target.value = '';
   if (!file) return;
+  const btn = $('#btnGuardar'); btn.disabled = true;
   try { fotoNueva = await ajustarFoto(file); verFoto(fotoNueva); $('#prendaErr').textContent = ''; }
   catch { $('#prendaErr').textContent = 'No se pudo usar esa foto. Probá con otra.'; }
+  finally { btn.disabled = false; }
 }));
 $('#fotoQuitar').addEventListener('click', () => { fotoNueva = null; verFoto(''); });
 
@@ -259,7 +300,7 @@ $('#fPrenda').addEventListener('submit', async (e) => {
   const nombre = limpiar(f.nombre.value, 80);
   const precio = Math.round(Number(f.precio.value));
   if (!nombre) { $('#prendaErr').textContent = 'Poné el nombre de la prenda.'; return; }
-  if (!Number.isFinite(precio) || precio < 0 || precio > 10000000 || f.precio.value === '') { $('#prendaErr').textContent = 'Poné un precio válido.'; return; }
+  if (f.precio.value === '' || !Number.isFinite(precio) || precio < 0 || precio > 10000000) { $('#prendaErr').textContent = 'Poné un precio válido.'; return; }
   const datos = {
     nombre,
     categoria: CATEGORIAS.includes(f.categoria.value) ? f.categoria.value : 'Otros',
@@ -269,25 +310,26 @@ $('#fPrenda').addEventListener('submit', async (e) => {
     orden: editando ? (Number(editando.orden) || Date.now()) : Date.now(),
     upd: Date.now()
   };
-  const foto = fotoNueva === undefined ? (editando && FOTO_OK.test(editando.foto || '') ? editando.foto : null) : fotoNueva;
+  const foto = fotoNueva === undefined ? (editando && fotoValida(editando.foto) ? editando.foto : null) : fotoNueva;
   if (foto) datos.foto = foto;
   const btn = $('#btnGuardar'); btn.disabled = true;
   try {
     const id = editando ? editando.id : (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '') : String(Date.now()));
     await setDoc(doc(db, 'vitrina_prendas', id), datos);
     $('#dlgPrenda').close();
-    aviso(editando ? 'Prenda actualizada.' : 'Prenda agregada a la tienda.');
+    aviso(editando ? 'Cambios guardados.' : 'Prenda agregada.');
   } catch (err) {
     $('#prendaErr').textContent = errorTexto(err);
   } finally { btn.disabled = false; }
 });
 
-async function cambiarVisible(p) {
-  try { await updateDoc(doc(db, 'vitrina_prendas', p.id), { visible: !p.visible, upd: Date.now() }); aviso(p.visible ? 'Prenda oculta.' : 'Prenda visible en la tienda.'); }
-  catch (err) { aviso(errorTexto(err)); }
+async function cambiarVisible(p, btn) {
+  if (btn) btn.disabled = true;
+  try { await updateDoc(doc(db, 'vitrina_prendas', p.id), { visible: !p.visible, upd: Date.now() }); aviso(p.visible ? 'Prenda oculta: los clientes ya no la ven.' : 'Prenda visible en la tienda.'); }
+  catch (err) { aviso(errorTexto(err)); if (btn) btn.disabled = false; }
 }
 async function borrar(p) {
-  if (!confirm(`¿Borrar "${limpiar(p.nombre, 80)}" de la tienda? No se puede deshacer.`)) return;
+  if (!confirm(`¿Borrar "${limpiar(p.nombre, 80)}"? No se puede deshacer.`)) return;
   try { await deleteDoc(doc(db, 'vitrina_prendas', p.id)); aviso('Prenda borrada.'); }
   catch (err) { aviso(errorTexto(err)); }
 }
@@ -295,7 +337,7 @@ async function borrar(p) {
 // ---------- datos de la tienda ----------
 $('#btnDatos').addEventListener('click', () => {
   const f = $('#fDatos'); f.reset(); $('#datosErr').textContent = '';
-  f.nombre.value = limpiar(S.cfg.nombre, 60) || 'Mi Tienda';
+  f.nombre.value = limpiar(S.cfg.nombre, 60);
   f.whatsapp.value = limpiar(S.cfg.whatsapp, 20);
   f.instagram.value = igUsuario(S.cfg.instagram);
   f.zona.value = limpiar(S.cfg.zona, 120);
@@ -303,14 +345,18 @@ $('#btnDatos').addEventListener('click', () => {
 });
 $('#fDatos').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const f = e.target;
+  const f = e.target, btn = f.querySelector('[type=submit]');
+  const wa = limpiar(f.whatsapp.value, 20).replace(/[^\d+ ]/g, '');
+  if (wa && wa.replace(/\D/g, '').length < 8) { $('#datosErr').textContent = 'Revisá el número de WhatsApp.'; return; }
   const datos = {
     nombre: limpiar(f.nombre.value, 60) || 'Mi Tienda',
-    whatsapp: limpiar(f.whatsapp.value, 20).replace(/[^\d+ ]/g, ''),
+    whatsapp: wa,
     instagram: igUsuario(f.instagram.value),
     zona: limpiar(f.zona.value, 120),
     upd: Date.now()
   };
+  btn.disabled = true;
   try { await setDoc(doc(db, 'vitrina', 'config'), datos); $('#dlgDatos').close(); aviso('Datos guardados.'); }
   catch (err) { $('#datosErr').textContent = errorTexto(err); }
+  finally { btn.disabled = false; }
 });
