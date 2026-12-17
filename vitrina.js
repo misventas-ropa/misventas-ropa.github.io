@@ -107,6 +107,7 @@ function pintarDatos() {
   for (const id of ['#marca', '#pieNombre', '#pieNombre2']) $(id).textContent = nombre;
   const wa = waLink('Hola! Quiero hacer una consulta.');
   ponerLink($('#waHeader'), wa);
+  ponerLink($('#globoWa'), wa);
   $('#waHeader').setAttribute('aria-label', 'Escribinos por WhatsApp');
   ponerLink($('#pieWa'), wa);
   $('#pieWa').textContent = S.cfg.whatsapp ? 'WhatsApp · ' + waLindo() : 'WhatsApp';
