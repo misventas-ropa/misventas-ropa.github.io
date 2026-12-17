@@ -1,0 +1,90 @@
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#1E2526;background:#FBF8F4;line-height:1.45}
+a{color:#0F5257}
+h1,h2,h3{color:#13282A;line-height:1.1}
+.cont{max-width:1180px;margin:0 auto;padding-left:20px;padding-right:20px}
+.fila{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.fin{justify-content:flex-end}
+.col{display:flex;flex-direction:column;gap:8px;flex:1}
+[hidden]{display:none!important}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid transparent;font:inherit;font-weight:600;font-size:15px;text-decoration:none;cursor:pointer}
+.btn-verde{background:#1F7A45;color:#fff}
+.btn-verde:hover{background:#18653A}
+.btn-osc{background:#0F5257;color:#fff}
+.btn-osc:hover{background:#0A3A3D}
+.btn-claro{background:#fff;color:#13282A;border-color:#D8D0C5}
+.btn-claro:hover{background:#F4EFE8}
+.btn-grande{min-height:48px;padding:0 24px}
+.btn[aria-disabled="true"]{background:#B9B2A8;pointer-events:none}
+
+.cabecera{background:#fff;border-bottom:1px solid #ECE6DE}
+.cabecera-in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;padding-bottom:12px}
+.marca{font-weight:800;font-size:24px;color:#0F5257;text-decoration:none}
+.nav{display:flex;flex-wrap:wrap;gap:18px;font-weight:500}
+.nav a{color:#1E2526;text-decoration:none}
+.nav a:hover{text-decoration:underline}
+.wa{border-radius:999px}
+
+.barra-admin{background:#13282A;color:#fff;position:sticky;top:0;z-index:20}
+.barra-admin-in{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding-top:10px;padding-bottom:10px;font-size:14px}
+
+.hero{padding-top:44px;padding-bottom:20px}
+.hero-txt{max-width:640px}
+.etiqueta{display:inline-block;padding:6px 12px;border-radius:999px;background:#E3EFEE;color:#0F5257;font-size:13px;font-weight:600;margin-bottom:16px}
+.hero h1{margin:0 0 14px;font-size:clamp(32px,6vw,52px)}
+.hero p{margin:0 0 24px;font-size:18px;color:#4A5557}
+
+.seccion{padding-top:28px;padding-bottom:48px}
+.titulo-fila{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:14px;margin-bottom:18px}
+.titulo-fila h2,.seccion h2{margin:0;font-size:32px}
+.pill{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid #D8D0C5;background:#fff;color:#13282A;font:inherit;font-weight:600;font-size:14px;cursor:pointer}
+.pill[aria-pressed="true"]{background:#0F5257;border-color:#0F5257;color:#fff}
+.estado{color:#4A5557}
+
+.grilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
+@media (max-width:520px){.grilla{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
+.card{background:#fff;border:1px solid #ECE6DE;border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.card.oculta{opacity:.6;border-style:dashed}
+.card-foto{width:100%;aspect-ratio:1/1;object-fit:cover;background:#EFE7DD;display:block}
+.card-sinfoto{width:100%;aspect-ratio:1/1;background:#EFE7DD;display:flex;align-items:center;justify-content:center;color:#8A7C6C}
+.card-cuerpo{padding:12px 14px 14px;display:flex;flex-direction:column;gap:4px;flex-grow:1}
+.card-cat{font-size:12px;font-weight:700;color:#5E6B6D;text-transform:uppercase;letter-spacing:.05em}
+.card h3{margin:0;font-size:16px;font-weight:600;overflow-wrap:anywhere}
+.card-talles{font-size:14px;color:#5E6B6D}
+.card-precio{font-size:20px;font-weight:700;color:#13282A;margin:2px 0 8px}
+.card .btn{margin-top:auto;width:100%;font-size:14px;padding:0 8px}
+.card-admin{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.card-admin .btn{min-height:40px;font-size:13px;padding:0 4px;min-width:0}
+.card-admin .btn:first-child{grid-column:1/-1}
+.marca-oculta{font-size:12px;font-weight:700;color:#A0473A}
+
+.oscuro{background:#13282A;color:#fff}
+.oscuro h2,.oscuro h3{color:#fff}
+.pasos{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;margin-top:24px}
+.paso{background:#1D383B;border-radius:16px;padding:20px}
+.paso .num{font-size:28px;font-weight:800;color:#F2B36B}
+.paso h3{margin:8px 0 6px;font-size:18px}
+.paso p{margin:0;color:#C9D6D7}
+
+.pie{display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px;padding-top:28px;padding-bottom:36px;color:#4A5557}
+.pie a{font-weight:600}
+.link-entrar{background:none;border:none;color:#6B7577;font:inherit;font-size:14px;cursor:pointer;padding:12px 4px;text-decoration:underline}
+.link-rojo{background:none;border:none;color:#A0473A;font:inherit;font-weight:600;cursor:pointer;padding:6px 0;text-align:left}
+
+.dlg{border:none;border-radius:18px;padding:0;width:min(440px,calc(100vw - 24px));max-height:calc(100vh - 24px)}
+.dlg::backdrop{background:rgba(19,40,42,.55)}
+.dlg-in{padding:22px;display:flex;flex-direction:column;gap:14px}
+.dlg h2{margin:0;font-size:22px}
+.dlg label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
+.dlg input:not([type=checkbox]),.dlg select{min-height:46px;padding:0 12px;border:1px solid #C9BFB2;border-radius:10px;background:#fff;font:inherit;font-size:16px;font-weight:400}
+.dlg .check{flex-direction:row;align-items:center;gap:10px}
+.dlg .check input{width:22px;height:22px}
+.foto-fila{display:flex;gap:14px;align-items:center}
+.foto-prev{width:110px;height:110px;flex:0 0 110px;border-radius:14px;background:#EFE7DD center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:#8A7C6C}
+.error{color:#A0473A;font-weight:600;margin:0;min-height:1em}
+
+.aviso{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#13282A;color:#fff;padding:12px 18px;border-radius:12px;z-index:50;max-width:calc(100vw - 32px);font-weight:500}
+@media (max-width:520px){.card .btn-verde{font-size:13px;line-height:1.15}.card-cuerpo{padding:10px 10px 12px}.barra-admin-in{font-size:13px}.barra-admin .btn{min-height:40px;padding:0 12px;font-size:14px}#adminMail{display:none}}
