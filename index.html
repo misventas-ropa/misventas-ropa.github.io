@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://www.gstatic.com; frame-src https://ventas-de-ropa-3c2d1.firebaseapp.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta name="theme-color" content="#FAFAF8">
+<meta name="theme-color" content="#1F3BFF">
 <title>Tienda de ropa</title>
 <meta name="description" content="Mirá la ropa disponible, los talles y los precios, y pedila por WhatsApp.">
 <meta property="og:type" content="website">
@@ -14,8 +14,8 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Instrument+Serif&amp;display=swap">
-<link rel="stylesheet" href="vitrina.css?v=3">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,600..900&amp;family=Figtree:wght@400;500;600;700&amp;display=swap">
+<link rel="stylesheet" href="vitrina.css?v=6">
 </head>
 <body>
 <a class="saltar" href="#productos">Ir a los productos</a>
@@ -42,12 +42,23 @@
 </header>
 
 <main>
-  <section class="cont hero">
-    <p class="sobre">Tienda online</p>
-    <h1>Elegí tu ropa y <em>pedila por WhatsApp</em></h1>
-    <p class="hero-sub">Mirá las fotos, los talles y el precio. Tocá el botón y coordinamos todo por mensaje.</p>
-    <a href="#productos" class="btn btn-osc">Ver productos</a>
-  </section>
+  <div class="puesto">
+    <section class="cont hero">
+      <div class="hero-txt">
+        <h1>Ropa para toda la familia, <em>pedila por WhatsApp</em></h1>
+        <p class="hero-sub">Mirá las fotos, los talles y el precio. Tocá el botón y coordinamos todo por mensaje.</p>
+        <a href="#productos" class="btn btn-osc">Ver la ropa</a>
+      </div>
+      <div class="percha" role="group" aria-label="Tocá una prenda para ver esa ropa">
+        <div class="riel"></div>
+        <button type="button" class="colg" style="--d:0;--e:1" data-cat="Remeras" aria-pressed="false"><span class="mece"><svg viewBox="0 0 120 176" aria-hidden="true"><path class="gancho" d="M54 14a6 6 0 1 1 6 6v10M24 50l36-20 36 20"/><g transform="translate(0 36)"><path d="M30 22l16-8h28l16 8 14 20-16 9-6-7v62H38V44l-6 7-16-9z" fill="#FF6B4A"/></g></svg><span class="colg-nom">Remeras</span></span></button>
+        <button type="button" class="colg" style="--d:1;--e:1" data-cat="Vestidos" aria-pressed="false"><span class="mece"><svg viewBox="0 0 120 176" aria-hidden="true"><path class="gancho" d="M54 14a6 6 0 1 1 6 6v10M24 50l36-20 36 20"/><g transform="translate(0 36)"><path d="M46 14h28l-2 18 12 6 18 82H18l18-82 12-6z" fill="#E4FF3A"/></g></svg><span class="colg-nom">Vestidos</span></span></button>
+        <button type="button" class="colg" style="--d:2;--e:1" data-cat="Pantalones" aria-pressed="false"><span class="mece"><svg viewBox="0 0 120 176" aria-hidden="true"><path class="gancho" d="M54 14a6 6 0 1 1 6 6v10M24 50l36-20 36 20"/><g transform="translate(0 36)"><path d="M38 14h44l6 108H66L60 52l-6 70H32z" fill="#FFFFFF"/></g></svg><span class="colg-nom">Pantalones</span></span></button>
+        <button type="button" class="colg" style="--d:3;--e:0.86" data-cat="Buzos" aria-pressed="false"><span class="mece"><svg viewBox="0 0 120 176" aria-hidden="true"><path class="gancho" d="M54 14a6 6 0 1 1 6 6v10M24 50l36-20 36 20"/><g transform="translate(0 36)"><path d="M44 14h32l12 8 14 46-14 4-6-24v72H38V48l-6 24-14-4 14-46z" fill="#F15BB5"/></g></svg><span class="colg-nom">Buzos</span></span></button>
+        <button type="button" class="colg" style="--d:4;--e:0.8" data-cat="Camperas" aria-pressed="false"><span class="mece"><svg viewBox="0 0 120 176" aria-hidden="true"><path class="gancho" d="M54 14a6 6 0 1 1 6 6v10M24 50l36-20 36 20"/><g transform="translate(0 36)"><path d="M44 14h32l14 10 12 50-14 4-4-20v64H36V58l-4 20-14-4 12-50zM60 18v100" fill="#2EC4B6"/></g></svg><span class="colg-nom">Camperas</span></span></button>
+      </div>
+    </section>
+  </div>
 
   <section id="productos" class="cont seccion" aria-labelledby="tProd">
     <div class="prod-cab">
@@ -66,9 +77,9 @@
   <section id="como-comprar" class="cont seccion" aria-labelledby="tComo">
     <h2 id="tComo">Cómo comprar</h2>
     <ol class="pasos">
-      <li><span class="num">01</span><h3>Elegí la prenda</h3><p>Mirá las fotos, los talles y el precio.</p></li>
-      <li><span class="num">02</span><h3>Escribinos por WhatsApp</h3><p>Tocá "Pedir por WhatsApp": el mensaje ya va escrito, solo agregá tu talle.</p></li>
-      <li><span class="num">03</span><h3>Coordinamos la entrega</h3><p id="zonaTxt">Acordamos el pago y la entrega por mensaje.</p></li>
+      <li><span class="num">1</span><h3>Elegí la prenda</h3><p>Mirá las fotos, los talles y el precio.</p></li>
+      <li><span class="num">2</span><h3>Escribinos por WhatsApp</h3><p>Tocá "Pedir por WhatsApp": el mensaje ya va escrito, solo agregá tu talle.</p></li>
+      <li><span class="num">3</span><h3>Coordinamos la entrega</h3><p id="zonaTxt">Acordamos el pago y la entrega por mensaje.</p></li>
     </ol>
   </section>
 </main>
@@ -164,6 +175,6 @@
 
 <div id="aviso" class="aviso" role="status" hidden></div>
 
-<script type="module" src="vitrina.js?v=3"></script>
+<script type="module" src="vitrina.js?v=6"></script>
 </body>
 </html>

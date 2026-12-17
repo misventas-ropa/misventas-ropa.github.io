@@ -118,6 +118,83 @@ function pintarDatos() {
   pintarPrendas();
 }
 
+// ---------- movimiento ----------
+// Las etiquetas caen hamacándose cuando aparecen en pantalla (una sola vez cada prenda).
+const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window);
+const vistas = new Set();
+const obsCae = quieto ? null : new IntersectionObserver((es) => {
+  let n = 0;
+  for (const e of es) {
+    if (!e.isIntersecting) continue;
+    const el = e.target;
+    el.style.setProperty('--i', n++);
+    el.classList.add('cae');
+    el.addEventListener('animationend', () => el.classList.remove('nueva', 'cae'), { once: true });
+    obsCae.unobserve(el);
+  }
+}, { rootMargin: '0px 0px -6% 0px' });
+function animarTarjetas(grilla, claves) {
+  if (quieto) return;
+  [...grilla.children].forEach((el, i) => {
+    const k = claves[i];
+    if (k == null || vistas.has(k)) return;
+    vistas.add(k);
+    el.classList.add('nueva');
+    obsCae.observe(el);
+  });
+}
+// Títulos y pasos suben suavemente al llegar a ellos
+const obsSube = quieto ? null : new IntersectionObserver((es) => {
+  for (const e of es) if (e.isIntersecting) { e.target.classList.remove('oculto'); obsSube.unobserve(e.target); }
+}, { rootMargin: '0px 0px -8% 0px' });
+if (!quieto) {
+  document.querySelectorAll('.seccion h2, .pasos li, .pie-in > *').forEach((el) => {
+    const enGrupo = el.matches('.pasos li, .pie-in > *');
+    el.style.setProperty('--i', enGrupo ? [...el.parentElement.children].indexOf(el) : 0);
+    el.classList.add('aparece', 'oculto');
+    obsSube.observe(el);
+  });
+}
+// Tocar o pasar el mouse por una prenda del perchero la vuelve a hamacar
+document.querySelectorAll('.percha .colg').forEach((c) => {
+  const m = c.querySelector('.mece');
+  let anim = null;
+  const empujar = (dir) => {
+    if (quieto || !m.animate) return;
+    if (anim) anim.cancel();
+    const a = 11 * dir;
+    anim = m.animate([
+      { transform: 'rotate(0deg)' }, { transform: `rotate(${a}deg)` }, { transform: `rotate(${-a * 0.6}deg)` },
+      { transform: `rotate(${a * 0.3}deg)` }, { transform: 'rotate(0deg)' }
+    ], { duration: 1200, easing: 'cubic-bezier(.23,1,.32,1)' });
+  };
+  c.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') empujar(e.movementX < 0 ? -1 : 1); });
+  c.addEventListener('pointerdown', () => empujar(Math.random() < 0.5 ? -1 : 1));
+  // Cada prenda del perchero es un filtro: la remera muestra las remeras, el pantalón los pantalones…
+  c.addEventListener('click', () => {
+    const cat = c.dataset.cat;
+    if (S.filtro === cat) { S.filtro = 'Todas'; pintarPrendas(); return; }
+    if (S.cargado && !S.prendas.some((p) => p.categoria === cat)) {
+      aviso('Por ahora no hay ' + cat.toLowerCase() + '. ¡Escribinos y te avisamos!');
+      return;
+    }
+    S.filtro = cat;
+    pintarPrendas();
+    const f = $('#filtros'), ch = f.querySelector('.chip[aria-pressed="true"]');
+    if (ch) f.scrollLeft = ch.offsetLeft - f.offsetLeft - (f.clientWidth - ch.clientWidth) / 2;
+    document.getElementById('productos').scrollIntoView({ behavior: quieto ? 'auto' : 'smooth', block: 'start' });
+  });
+});
+function marcarPercha() {
+  let alguna = false;
+  document.querySelectorAll('.percha .colg').forEach((c) => {
+    const si = c.dataset.cat === S.filtro;
+    alguna = alguna || si;
+    c.setAttribute('aria-pressed', String(si));
+  });
+  document.querySelector('.percha')?.classList.toggle('filtrando', alguna);
+}
+
 // ---------- prendas ----------
 function escuchar() {
   if (S.unsub) S.unsub();
@@ -181,6 +258,8 @@ function pintarPrendas() {
   pintarFiltros();
   const lista = S.prendas.filter((p) => S.filtro === 'Todas' || p.categoria === S.filtro);
   $('#grilla').replaceChildren(...lista.map(tarjeta));
+  animarTarjetas($('#grilla'), lista.map((p) => p.id));
+  marcarPercha();
   const total = S.prendas.length;
   const ocultas = S.admin ? S.prendas.filter((p) => !p.visible).length : 0;
   $('#cuenta').textContent = total ? `${total} ${total === 1 ? 'prenda' : 'prendas'}` + (ocultas ? ` · ${ocultas} ${ocultas === 1 ? 'oculta' : 'ocultas'}` : '') : '';
