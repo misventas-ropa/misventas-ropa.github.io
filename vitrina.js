@@ -230,6 +230,7 @@ function fotoDe(p, alt) {
 function tarjeta(p) {
   const nombre = limpiar(p.nombre, 80) || 'Prenda';
   const talles = limpiar(p.talles, 80);
+  const colores = limpiar(p.colores, 80);
   const link = waLink(msjPrenda(p));
   const pedir = h('a', { class: 'pedir', target: '_blank', rel: 'noopener noreferrer', onclick: (e) => { if (!link) return; e.preventDefault(); abrirPedido(p); } }, ICO_WA(), link ? 'Pedir por WhatsApp' : 'Sin WhatsApp');
   ponerLink(pedir, link);
@@ -241,6 +242,7 @@ function tarjeta(p) {
     h('p', { class: 'cat' }, limpiar(p.categoria, 30)),
     h('h3', {}, nombre),
     talles ? h('p', { class: 'talles' }, 'Talles ' + talles) : null,
+    colores ? h('p', { class: 'talles' }, 'Colores: ' + colores) : null,
     h('p', { class: 'precio' }, plata(p.precio)),
     pedir
   );
@@ -279,6 +281,9 @@ function verPrenda(p) {
   const talles = limpiar(p.talles, 80);
   $('#verTalles').textContent = talles ? 'Talles ' + talles : '';
   $('#verTalles').hidden = !talles;
+  const colores = limpiar(p.colores, 80);
+  $('#verColores').textContent = colores ? 'Colores: ' + colores : '';
+  $('#verColores').hidden = !colores;
   const a = $('#verWa');
   const link = waLink(msjPrenda(p));
   a.replaceChildren(ICO_WA(), link ? 'Pedir por WhatsApp' : 'WhatsApp sin configurar');
@@ -297,6 +302,9 @@ function abrirPedido(p) {
   try { guardado = localStorage.getItem(NOMBRE_KEY) || ''; } catch { /* sin memoria del navegador */ }
   $('#pedNombre').value = limpiar(guardado, 60);
   $('#pedTalle').value = '';
+  $('#pedColor').value = '';
+  const primerColor = limpiar(p.colores, 80).split(/[,/y]\s*/)[0];
+  $('#pedColor').placeholder = 'Ej: ' + (primerColor || 'Negro');
   $('#pedidoErr').textContent = '';
   $('#dlgPedido').showModal();
   if (!$('#pedNombre').value) $('#pedNombre').focus();
@@ -307,6 +315,7 @@ $('#fPedido').addEventListener('submit', (e) => {
   if (!p) return;
   const nombre = limpiar($('#pedNombre').value, 60);
   const talle = limpiar($('#pedTalle').value, 20);
+  const color = limpiar($('#pedColor').value, 30);
   // Nombre y apellido: al menos dos palabras
   if (nombre.split(' ').filter((x) => x.length >= 2).length < 2) {
     $('#pedidoErr').textContent = 'Escribí tu nombre y tu apellido para seguir.';
@@ -316,11 +325,11 @@ $('#fPedido').addEventListener('submit', (e) => {
   try { localStorage.setItem(NOMBRE_KEY, nombre); } catch { /* sin memoria del navegador */ }
   const prenda = limpiar(p.nombre, 80) || 'Prenda';
   const precio = Math.round(Number(p.precio) || 0);
-  const msj = `Hola! Soy ${nombre}. Me interesa "${prenda}" (${plata(precio)})` + (talle ? ` en talle ${talle}` : '') + '. ¿Lo tenés?';
+  const msj = `Hola! Soy ${nombre}. Me interesa "${prenda}" (${plata(precio)})` + (talle ? ` en talle ${talle}` : '') + (color ? `, color ${color}` : '') + '. ¿Lo tenés?';
   const url = waLink(msj);
   // Se anota en el registro (si no hay internet, se sube solo después)
   addDoc(collection(db, 'vitrina_pedidos'), {
-    nombre, prenda, prendaId: String(p.id || '').slice(0, 40), talle, precio, creado: serverTimestamp()
+    nombre, prenda, prendaId: String(p.id || '').slice(0, 40), talle, color, precio, creado: serverTimestamp()
   }).catch((err) => console.error(err));
   $('#dlgPedido').close();
   if (!url) return;
@@ -367,7 +376,7 @@ function pintarRegistro(lista) {
     const dia = diaTexto(f);
     if (dia !== diaAnt) { items.push(h('li', { class: 'reg-dia' }, dia)); diaAnt = dia; }
     const nombre = limpiar(r.nombre, 60) || 'Sin nombre';
-    const detalle = [limpiar(r.prenda, 80), r.talle ? 'talle ' + limpiar(r.talle, 20) : '', plata(r.precio)].filter(Boolean).join(' · ');
+    const detalle = [limpiar(r.prenda, 80), r.talle ? 'talle ' + limpiar(r.talle, 20) : '', r.color ? 'color ' + limpiar(r.color, 30) : '', plata(r.precio)].filter(Boolean).join(' · ');
     items.push(h('li', { class: 'reg-item' },
       h('div', { class: 'reg-txt' },
         h('p', { class: 'reg-nombre' }, nombre),
@@ -439,6 +448,7 @@ function abrirPrenda(p) {
   f.nombre.value = p ? limpiar(p.nombre, 80) : '';
   f.categoria.value = p && CATEGORIAS.includes(p.categoria) ? p.categoria : CATEGORIAS[0];
   f.talles.value = p ? limpiar(p.talles, 80) : '';
+  f.colores.value = p ? limpiar(p.colores, 80) : '';
   f.precio.value = p ? Math.round(Number(p.precio) || 0) : '';
   f.visible.checked = p ? !!p.visible : true;
   verFoto(p && fotoValida(p.foto) ? p.foto : '');
@@ -504,6 +514,7 @@ $('#fPrenda').addEventListener('submit', async (e) => {
     nombre,
     categoria: CATEGORIAS.includes(f.categoria.value) ? f.categoria.value : 'Otros',
     talles: limpiar(f.talles.value, 80),
+    colores: limpiar(f.colores.value, 80),
     precio,
     visible: f.visible.checked,
     orden: editando ? (Number(editando.orden) || Date.now()) : Date.now(),

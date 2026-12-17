@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,600..900&amp;family=Figtree:wght@400;500;600;700&amp;display=swap">
-<link rel="stylesheet" href="vitrina.css?v=12">
+<link rel="stylesheet" href="vitrina.css?v=13">
 </head>
 <body>
 <a class="saltar" href="#productos">Ir a los productos</a>
@@ -62,6 +62,7 @@
         <button type="button" class="colg" style="--d:2;--e:1" data-cat="Pantalones" aria-pressed="false"><span class="mece"><svg viewBox="0 0 120 176" aria-hidden="true"><path class="gancho" d="M54 14a6 6 0 1 1 6 6v10M24 50l36-20 36 20"/><g transform="translate(0 36)"><path d="M38 14h44l6 108H66L60 52l-6 70H32z" fill="#FFFFFF"/></g></svg><span class="colg-nom">Pantalones</span></span></button>
         <button type="button" class="colg" style="--d:3;--e:0.86" data-cat="Buzos" aria-pressed="false"><span class="mece"><svg viewBox="0 0 120 176" aria-hidden="true"><path class="gancho" d="M54 14a6 6 0 1 1 6 6v10M24 50l36-20 36 20"/><g transform="translate(0 36)"><path d="M44 14h32l12 8 14 46-14 4-6-24v72H38V48l-6 24-14-4 14-46z" fill="#F15BB5"/></g></svg><span class="colg-nom">Buzos</span></span></button>
         <button type="button" class="colg" style="--d:4;--e:0.8" data-cat="Camperas" aria-pressed="false"><span class="mece"><svg viewBox="0 0 120 176" aria-hidden="true"><path class="gancho" d="M54 14a6 6 0 1 1 6 6v10M24 50l36-20 36 20"/><g transform="translate(0 36)"><path d="M44 14h32l14 10 12 50-14 4-4-20v64H36V58l-4 20-14-4 12-50zM60 18v100" fill="#2EC4B6"/></g></svg><span class="colg-nom">Camperas</span></span></button>
+        <button type="button" class="colg" style="--d:5;--e:0.84" data-cat="Ropa interior" aria-pressed="false"><span class="mece"><svg viewBox="0 0 120 176" aria-hidden="true"><path class="gancho" d="M54 14a6 6 0 1 1 6 6v10M24 50l36-20 36 20"/><g transform="translate(0 36)"><path d="M28 16h64v14H28zM28 30h64l6 46H66l-6-20-6 20H22z" fill="#9B5DE5"/></g></svg><span class="colg-nom colg-nom-2">Ropa interior</span></span></button>
       </div>
     </section>
   </div>
@@ -120,6 +121,7 @@
       <h2 id="verNombre"></h2>
       <p class="precio precio-grande" id="verPrecio"></p>
       <p class="talles" id="verTalles"></p>
+      <p class="talles" id="verColores" hidden></p>
       <a class="btn btn-osc btn-ancho" id="verWa" target="_blank" rel="noopener noreferrer"></a>
     </div>
   </div>
@@ -145,7 +147,10 @@
     <h2 id="tPedido">Antes de pedir</h2>
     <p class="pedido-prenda" id="pedidoPrenda"></p>
     <label>Tu nombre y apellido<input name="nombre" id="pedNombre" autocomplete="name" required maxlength="60" placeholder="Ej: María Pérez"></label>
-    <label>Talle que querés <span class="opc">(opcional)</span><input name="talle" id="pedTalle" maxlength="20" placeholder="Ej: XL"></label>
+    <div class="dos">
+      <label>Talle (opcional)<input name="talle" id="pedTalle" maxlength="20" placeholder="Ej: XL"></label>
+      <label>Color (opcional)<input name="color" id="pedColor" maxlength="30" placeholder="Ej: Negro"></label>
+    </div>
     <p class="error" id="pedidoErr" role="alert"></p>
     <div class="form-acc">
       <button type="button" class="btn btn-borde" data-cerrar>Cancelar</button>
@@ -184,6 +189,7 @@
       <label>Precio ($)<input name="precio" type="number" inputmode="numeric" min="0" max="10000000" step="1" required placeholder="Ej: 450"></label>
     </div>
     <label>Talles<input name="talles" maxlength="80" placeholder="Ej: S, M, L, XL"></label>
+    <label>Colores<input name="colores" maxlength="80" placeholder="Ej: Negro, azul, gris"></label>
     <label class="check"><input type="checkbox" name="visible" checked> Mostrar en la tienda</label>
     <p class="error" id="prendaErr" role="alert"></p>
     <div class="form-acc">
@@ -210,6 +216,6 @@
 
 <div id="aviso" class="aviso" role="status" hidden></div>
 
-<script type="module" src="vitrina.js?v=11"></script>
+<script type="module" src="vitrina.js?v=12"></script>
 </body>
 </html>
