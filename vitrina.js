@@ -3,7 +3,7 @@
 // Para editar hay que entrar con correo y contraseña; las reglas de Firebase
 // solo dejan escribir a la cuenta administradora.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getFirestore, collection, query, where, onSnapshot, doc, setDoc, updateDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, collection, query, where, orderBy, limit, onSnapshot, doc, setDoc, addDoc, updateDoc, deleteDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
 const CONFIG = {
@@ -24,7 +24,7 @@ const db = getFirestore(app);
 const auth = getAuth(app);
 
 const $ = (s) => document.querySelector(s);
-const S = { cfg: {}, prendas: [], cargado: false, admin: null, filtro: 'Todas', unsub: null };
+const S = { cfg: {}, prendas: [], cargado: false, admin: null, filtro: 'Todas', unsub: null, unsubReg: null, pedido: null };
 
 // ---------- utilidades ----------
 function h(tag, attrs = {}, ...hijos) {
@@ -231,7 +231,7 @@ function tarjeta(p) {
   const nombre = limpiar(p.nombre, 80) || 'Prenda';
   const talles = limpiar(p.talles, 80);
   const link = waLink(msjPrenda(p));
-  const pedir = h('a', { class: 'pedir', target: '_blank', rel: 'noopener noreferrer' }, ICO_WA(), link ? 'Pedir por WhatsApp' : 'Sin WhatsApp');
+  const pedir = h('a', { class: 'pedir', target: '_blank', rel: 'noopener noreferrer', onclick: (e) => { if (!link) return; e.preventDefault(); abrirPedido(p); } }, ICO_WA(), link ? 'Pedir por WhatsApp' : 'Sin WhatsApp');
   ponerLink(pedir, link);
   const img = h('button', { type: 'button', class: 'card-img', 'aria-label': 'Ver ' + nombre, onclick: () => verPrenda(p) },
     fotoDe(p, nombre),
@@ -283,9 +283,106 @@ function verPrenda(p) {
   const link = waLink(msjPrenda(p));
   a.replaceChildren(ICO_WA(), link ? 'Pedir por WhatsApp' : 'WhatsApp sin configurar');
   ponerLink(a, link);
+  a.onclick = (e) => { if (!link) return; e.preventDefault(); $('#dlgVer').close(); abrirPedido(p); };
   $('#dlgVer').showModal();
 }
 $('#dlgVer').addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+
+// ---------- pedido: la clienta deja su nombre antes de ir a WhatsApp ----------
+const NOMBRE_KEY = 'vitrina_nombre';
+function abrirPedido(p) {
+  S.pedido = p;
+  $('#pedidoPrenda').textContent = (limpiar(p.nombre, 80) || 'Prenda') + ' · ' + plata(p.precio);
+  let guardado = '';
+  try { guardado = localStorage.getItem(NOMBRE_KEY) || ''; } catch { /* sin memoria del navegador */ }
+  $('#pedNombre').value = limpiar(guardado, 60);
+  $('#pedTalle').value = '';
+  $('#pedidoErr').textContent = '';
+  $('#dlgPedido').showModal();
+  if (!$('#pedNombre').value) $('#pedNombre').focus();
+}
+$('#fPedido').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const p = S.pedido;
+  if (!p) return;
+  const nombre = limpiar($('#pedNombre').value, 60);
+  const talle = limpiar($('#pedTalle').value, 20);
+  // Nombre y apellido: al menos dos palabras
+  if (nombre.split(' ').filter((x) => x.length >= 2).length < 2) {
+    $('#pedidoErr').textContent = 'Escribí tu nombre y tu apellido para seguir.';
+    $('#pedNombre').focus();
+    return;
+  }
+  try { localStorage.setItem(NOMBRE_KEY, nombre); } catch { /* sin memoria del navegador */ }
+  const prenda = limpiar(p.nombre, 80) || 'Prenda';
+  const precio = Math.round(Number(p.precio) || 0);
+  const msj = `Hola! Soy ${nombre}. Me interesa "${prenda}" (${plata(precio)})` + (talle ? ` en talle ${talle}` : '') + '. ¿Lo tenés?';
+  const url = waLink(msj);
+  // Se anota en el registro (si no hay internet, se sube solo después)
+  addDoc(collection(db, 'vitrina_pedidos'), {
+    nombre, prenda, prendaId: String(p.id || '').slice(0, 40), talle, precio, creado: serverTimestamp()
+  }).catch((err) => console.error(err));
+  $('#dlgPedido').close();
+  if (!url) return;
+  const w = window.open(url, '_blank');
+  if (w) { try { w.opener = null; } catch { /* nada */ } } else location.href = url;
+});
+
+// ---------- registro de compras (solo cuentas administradoras) ----------
+function escucharRegistro() {
+  if (S.unsubReg) { S.unsubReg(); S.unsubReg = null; }
+  $('#registro').hidden = !S.admin;
+  if (!S.admin) { $('#regLista').replaceChildren(); return; }
+  const q = query(collection(db, 'vitrina_pedidos'), orderBy('creado', 'desc'), limit(300));
+  S.unsubReg = onSnapshot(q, (snap) => {
+    pintarRegistro(snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })));
+  }, (err) => {
+    console.error(err);
+    $('#regLista').replaceChildren();
+    $('#regVacio').hidden = false;
+    $('#regVacio').textContent = 'No se pudo cargar el registro. Probá de nuevo en un rato.';
+  });
+}
+function diaTexto(f) {
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  const d = new Date(f); d.setHours(0, 0, 0, 0);
+  const dif = Math.round((hoy - d) / 86400000);
+  if (dif === 0) return 'Hoy';
+  if (dif === 1) return 'Ayer';
+  const t = f.toLocaleDateString('es-UY', { weekday: 'long', day: 'numeric', month: 'long' });
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+function pintarRegistro(lista) {
+  const ahora = new Date();
+  const delMes = lista.filter((r) => { const f = r.creado?.toDate?.(); return f && f.getMonth() === ahora.getMonth() && f.getFullYear() === ahora.getFullYear(); });
+  const totalMes = delMes.reduce((s, r) => s + (Number(r.precio) || 0), 0);
+  $('#regResumen').textContent = delMes.length ? `Este mes: ${delMes.length} ${delMes.length === 1 ? 'compra' : 'compras'} · ${plata(totalMes)}` : '';
+  $('#regVacio').hidden = !!lista.length;
+  $('#regVacio').textContent = 'Todavía no hay compras anotadas.';
+  const items = [];
+  let diaAnt = '';
+  for (const r of lista) {
+    const f = r.creado?.toDate?.() || new Date();
+    const dia = diaTexto(f);
+    if (dia !== diaAnt) { items.push(h('li', { class: 'reg-dia' }, dia)); diaAnt = dia; }
+    const nombre = limpiar(r.nombre, 60) || 'Sin nombre';
+    const detalle = [limpiar(r.prenda, 80), r.talle ? 'talle ' + limpiar(r.talle, 20) : '', plata(r.precio)].filter(Boolean).join(' · ');
+    items.push(h('li', { class: 'reg-item' },
+      h('div', { class: 'reg-txt' },
+        h('p', { class: 'reg-nombre' }, nombre),
+        h('p', { class: 'reg-det' }, 'compró ' + detalle)
+      ),
+      h('span', { class: 'reg-hora' }, f.toLocaleTimeString('es-UY', { hour: '2-digit', minute: '2-digit' })),
+      h('button', { type: 'button', class: 'reg-borrar', 'aria-label': 'Borrar la compra de ' + nombre, onclick: () => borrarRegistro(r, nombre) }, '✕')
+    ));
+  }
+  $('#regLista').replaceChildren(...items);
+}
+async function borrarRegistro(r, nombre) {
+  if (!confirm(`¿Borrar del registro la compra de ${nombre}?`)) return;
+  try { await deleteDoc(doc(db, 'vitrina_pedidos', r.id)); aviso('Borrado del registro.'); }
+  catch (err) { console.error(err); aviso('No se pudo borrar. Probá de nuevo.'); }
+}
 
 // ---------- sesión ----------
 onAuthStateChanged(auth, (u) => {
@@ -294,6 +391,7 @@ onAuthStateChanged(auth, (u) => {
   $('#adminMail').textContent = S.admin ? ' · ' + S.admin.email : '';
   $('#btnEntrar').hidden = !!S.admin;
   escuchar();
+  escucharRegistro();
 });
 
 document.querySelectorAll('[data-cerrar]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));

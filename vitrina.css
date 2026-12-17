@@ -273,3 +273,29 @@ button:disabled{opacity:.5;cursor:wait}
   .pie-links a:hover{border-color:var(--fluo)}
   .entrar:hover{color:#fff}
 }
+
+/* Ventanita del pedido */
+.pedido-prenda{margin-top:-6px;font-weight:700;color:var(--suave)}
+.opc{font-weight:400;color:var(--tenue)}
+
+/* Registro de compras (solo se ve al entrar) */
+.registro{padding-bottom:8px}
+.registro:not([hidden])+#productos{padding-top:clamp(32px,5vw,56px)}
+.reg-cab{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px}
+.registro h2{font-size:clamp(28px,3.6vw,42px)}
+.reg-resumen{background:var(--fluo);font-weight:800;font-size:14px;padding:4px 12px;border-radius:999px}
+.reg-resumen:empty{display:none}
+.reg-nota{color:var(--tenue);font-size:14px;margin-top:8px}
+.reg-lista{list-style:none;margin:14px 0 0;padding:0;background:var(--papel);border-radius:var(--r);box-shadow:0 10px 24px -16px rgba(14,16,48,.3);max-height:440px;overflow-y:auto}
+.reg-lista:empty{display:none}
+.reg-dia{position:sticky;top:0;z-index:1;background:#F7F8FC;padding:8px 16px;font-size:12px;font-weight:800;color:var(--tenue);border-bottom:1px solid var(--linea)}
+.reg-item{display:flex;align-items:center;gap:12px;padding:10px 8px 10px 16px;border-bottom:1px solid var(--linea)}
+.reg-item:last-child{border-bottom:0}
+.reg-txt{flex:1;min-width:0}
+.reg-nombre{font-weight:700;overflow-wrap:anywhere}
+.reg-det{font-size:14px;color:var(--suave);overflow-wrap:anywhere}
+.reg-hora{font-size:13px;color:var(--tenue);font-variant-numeric:tabular-nums}
+.reg-borrar{flex:0 0 auto;width:40px;height:40px;border-radius:50%;border:0;background:none;color:var(--tenue);font-size:16px;cursor:pointer}
+.reg-borrar:active{transform:scale(.92)}
+.reg-vacio{color:var(--tenue);margin-top:12px}
+@media (hover:hover) and (pointer:fine){.reg-borrar:hover{background:#FCE8E6;color:var(--rojo)}}

@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,600..900&amp;family=Figtree:wght@400;500;600;700&amp;display=swap">
-<link rel="stylesheet" href="vitrina.css?v=8">
+<link rel="stylesheet" href="vitrina.css?v=9">
 </head>
 <body>
 <a class="saltar" href="#productos">Ir a los productos</a>
@@ -62,6 +62,16 @@
       </div>
     </section>
   </div>
+
+  <section id="registro" class="cont seccion registro" aria-labelledby="tReg" hidden>
+    <div class="reg-cab">
+      <h2 id="tReg">Registro de compras</h2>
+      <p class="reg-resumen" id="regResumen"></p>
+    </div>
+    <p class="reg-nota">Se anota cada clienta que toca "Pedir por WhatsApp". Si alguna al final no compró, borrala con la ✕.</p>
+    <ol class="reg-lista" id="regLista"></ol>
+    <p class="reg-vacio" id="regVacio" hidden>Todavía no hay compras anotadas.</p>
+  </section>
 
   <section id="productos" class="cont seccion" aria-labelledby="tProd">
     <div class="prod-cab">
@@ -122,6 +132,20 @@
   </div>
 </dialog>
 
+<dialog id="dlgPedido" class="dlg" aria-labelledby="tPedido">
+  <form id="fPedido" class="form" novalidate>
+    <h2 id="tPedido">Antes de pedir</h2>
+    <p class="pedido-prenda" id="pedidoPrenda"></p>
+    <label>Tu nombre y apellido<input name="nombre" id="pedNombre" autocomplete="name" required maxlength="60" placeholder="Ej: María Pérez"></label>
+    <label>Talle que querés <span class="opc">(opcional)</span><input name="talle" id="pedTalle" maxlength="20" placeholder="Ej: XL"></label>
+    <p class="error" id="pedidoErr" role="alert"></p>
+    <div class="form-acc">
+      <button type="button" class="btn btn-borde" data-cerrar>Cancelar</button>
+      <button class="btn btn-osc">Seguir a WhatsApp</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="dlgLogin" class="dlg" aria-labelledby="tLogin">
   <form id="fLogin" class="form" novalidate>
     <h2 id="tLogin">Entrar para editar</h2>
@@ -178,6 +202,6 @@
 
 <div id="aviso" class="aviso" role="status" hidden></div>
 
-<script type="module" src="vitrina.js?v=9"></script>
+<script type="module" src="vitrina.js?v=10"></script>
 </body>
 </html>
