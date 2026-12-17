@@ -15,16 +15,18 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,600..900&amp;family=Figtree:wght@400;500;600;700&amp;display=swap">
-<link rel="stylesheet" href="vitrina.css?v=10">
+<link rel="stylesheet" href="vitrina.css?v=11">
 </head>
 <body>
 <a class="saltar" href="#productos">Ir a los productos</a>
 
 <div id="barraAdmin" class="admin" hidden>
   <div class="cont admin-in">
-    <p class="admin-txt"><span class="punto" aria-hidden="true"></span>Modo edición<span id="adminMail" class="admin-mail"></span></p>
+    <div class="admin-top">
+      <p class="admin-txt"><span class="punto" aria-hidden="true"></span>Modo edición<span id="adminMail" class="admin-mail"></span></p>
+      <button type="button" class="btn btn-sm btn-borde-inv btn-compras" id="btnCompras">Compras<span class="badge" id="comprasCuenta" hidden></span></button>
+    </div>
     <div class="admin-acc">
-      <button type="button" class="btn btn-sm btn-compras" id="btnCompras">Compras <span class="badge" id="comprasCuenta" hidden></span></button>
       <button type="button" class="btn btn-sm btn-inv" id="btnNueva">+ Agregar prenda</button>
       <button type="button" class="btn btn-sm btn-borde-inv" id="btnDatos">Datos de la tienda</button>
       <button type="button" class="btn btn-sm btn-texto-inv" id="btnSalir">Salir</button>
