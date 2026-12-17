@@ -345,31 +345,49 @@ function abrirPrenda(p) {
 }
 $('#btnNueva').addEventListener('click', () => abrirPrenda(null));
 
-// Achica la foto: formato vertical 4:5, la prenda entera y liviana para que cargue rápido
-async function ajustarFoto(file) {
-  if (!file.type.startsWith('image/')) throw new Error('tipo');
+// Abre la foto. Primero con createImageBitmap (usa menos memoria con fotos grandes
+// de la cámara y respeta si la foto está girada); si no se puede, con una imagen común.
+async function abrirFoto(file) {
+  if ('createImageBitmap' in window) {
+    try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch { /* probamos de otra forma */ }
+  }
   const url = URL.createObjectURL(file);
   try {
-    const img = await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = url; });
-    const W = 800, H = 1000, c = document.createElement('canvas'); c.width = W; c.height = H;
-    const x = c.getContext('2d');
-    x.fillStyle = '#F1EFEA'; x.fillRect(0, 0, W, H);
-    const k = Math.min(W / img.naturalWidth, H / img.naturalHeight);
-    const w = img.naturalWidth * k, hh = img.naturalHeight * k;
-    x.imageSmoothingQuality = 'high';
-    x.drawImage(img, (W - w) / 2, (H - hh) / 2, w, hh);
-    let q = 0.82, d = c.toDataURL('image/jpeg', q);
-    while (d.length > 220000 && q > 0.4) { q -= 0.08; d = c.toDataURL('image/jpeg', q); }
-    if (d.length >= FOTO_MAX) throw new Error('grande');
-    return d;
+    return await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = url; });
   } finally { URL.revokeObjectURL(url); }
+}
+// Achica la foto: formato vertical 4:5, la prenda entera y liviana para que cargue rápido
+async function ajustarFoto(file) {
+  // Algunos celulares mandan la foto de la cámara sin tipo: solo rechazamos lo que claramente no es imagen
+  if (file.type && !file.type.startsWith('image/')) throw new Error('tipo');
+  let img;
+  try { img = await abrirFoto(file); }
+  catch { throw new Error(/hei[cf]/i.test(file.type + file.name) ? 'heic' : 'abrir'); }
+  const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+  if (!iw || !ih) throw new Error('abrir');
+  const W = 800, H = 1000, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  x.fillStyle = '#F1EFEA'; x.fillRect(0, 0, W, H);
+  const k = Math.min(W / iw, H / ih);
+  const w = iw * k, hh = ih * k;
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(img, (W - w) / 2, (H - hh) / 2, w, hh);
+  if (img.close) img.close();
+  let q = 0.82, d = c.toDataURL('image/jpeg', q);
+  while (d.length > 220000 && q > 0.4) { q -= 0.08; d = c.toDataURL('image/jpeg', q); }
+  if (d.length >= FOTO_MAX) throw new Error('grande');
+  return d;
 }
 document.querySelectorAll('[data-foto]').forEach((inp) => inp.addEventListener('change', async (e) => {
   const file = e.target.files[0]; e.target.value = '';
   if (!file) return;
   const btn = $('#btnGuardar'); btn.disabled = true;
   try { fotoNueva = await ajustarFoto(file); verFoto(fotoNueva); $('#prendaErr').textContent = ''; }
-  catch { $('#prendaErr').textContent = 'No se pudo usar esa foto. Probá con otra.'; }
+  catch (err) {
+    $('#prendaErr').textContent = err && err.message === 'heic'
+      ? 'Esa foto está en formato HEIC y no se puede abrir. En la cámara del celular, en Ajustes, desactivá "Fotos de alta eficiencia" (o elegí "Más compatible") y sacala de nuevo.'
+      : 'No se pudo usar esa foto. Probá con otra.';
+  }
   finally { btn.disabled = false; }
 }));
 $('#fotoQuitar').addEventListener('click', () => { fotoNueva = null; verFoto(''); });
