@@ -45,6 +45,15 @@ function aviso(txt) {
   const a = $('#aviso'); a.textContent = txt; a.hidden = false;
   clearTimeout(avisoT); avisoT = setTimeout(() => { a.hidden = true; }, 3500);
 }
+// Saca el usuario de Instagram, aunque peguen el link completo
+function igUsuario(v) {
+  let t = String(v ?? '').trim();
+  const m = t.match(/instagram\.com\/+([A-Za-z0-9._]+)/i);
+  if (m) t = m[1];
+  t = t.replace(/^@/, '').replace(/[^A-Za-z0-9._]/g, '');
+  t = t.replace(/^(https?)?(www)?\.?instagram\.com/i, '');
+  return t.slice(0, 30);
+}
 function waNumero() {
   let n = String(S.cfg.whatsapp || '').replace(/\D/g, '');
   if (!n) return '';
@@ -84,7 +93,7 @@ function pintarDatos() {
   ponerLink($('#waHeader'), wa);
   ponerLink($('#pieWa'), wa);
   $('#pieWa').textContent = S.cfg.whatsapp ? 'WhatsApp: ' + limpiar(S.cfg.whatsapp, 20) : 'WhatsApp';
-  const ig = limpiar(S.cfg.instagram, 40).replace(/^@/, '').replace(/[^A-Za-z0-9._]/g, '');
+  const ig = igUsuario(S.cfg.instagram);
   const pieIg = $('#pieIg');
   if (ig) { pieIg.href = 'https://instagram.com/' + ig; pieIg.textContent = 'Instagram: @' + ig; pieIg.hidden = false; }
   else pieIg.hidden = true;
@@ -288,7 +297,7 @@ $('#btnDatos').addEventListener('click', () => {
   const f = $('#fDatos'); f.reset(); $('#datosErr').textContent = '';
   f.nombre.value = limpiar(S.cfg.nombre, 60) || 'Mi Tienda';
   f.whatsapp.value = limpiar(S.cfg.whatsapp, 20);
-  f.instagram.value = limpiar(S.cfg.instagram, 40);
+  f.instagram.value = igUsuario(S.cfg.instagram);
   f.zona.value = limpiar(S.cfg.zona, 120);
   $('#dlgDatos').showModal();
 });
@@ -298,7 +307,7 @@ $('#fDatos').addEventListener('submit', async (e) => {
   const datos = {
     nombre: limpiar(f.nombre.value, 60) || 'Mi Tienda',
     whatsapp: limpiar(f.whatsapp.value, 20).replace(/[^\d+ ]/g, ''),
-    instagram: limpiar(f.instagram.value, 40).replace(/^@/, '').replace(/[^A-Za-z0-9._]/g, ''),
+    instagram: igUsuario(f.instagram.value),
     zona: limpiar(f.zona.value, 120),
     upd: Date.now()
   };
