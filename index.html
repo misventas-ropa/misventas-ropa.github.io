@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,600..900&amp;family=Figtree:wght@400;500;600;700&amp;display=swap">
-<link rel="stylesheet" href="vitrina.css?v=9">
+<link rel="stylesheet" href="vitrina.css?v=10">
 </head>
 <body>
 <a class="saltar" href="#productos">Ir a los productos</a>
@@ -24,6 +24,7 @@
   <div class="cont admin-in">
     <p class="admin-txt"><span class="punto" aria-hidden="true"></span>Modo edición<span id="adminMail" class="admin-mail"></span></p>
     <div class="admin-acc">
+      <button type="button" class="btn btn-sm btn-compras" id="btnCompras">Compras <span class="badge" id="comprasCuenta" hidden></span></button>
       <button type="button" class="btn btn-sm btn-inv" id="btnNueva">+ Agregar prenda</button>
       <button type="button" class="btn btn-sm btn-borde-inv" id="btnDatos">Datos de la tienda</button>
       <button type="button" class="btn btn-sm btn-texto-inv" id="btnSalir">Salir</button>
@@ -62,16 +63,6 @@
       </div>
     </section>
   </div>
-
-  <section id="registro" class="cont seccion registro" aria-labelledby="tReg" hidden>
-    <div class="reg-cab">
-      <h2 id="tReg">Registro de compras</h2>
-      <p class="reg-resumen" id="regResumen"></p>
-    </div>
-    <p class="reg-nota">Se anota cada clienta que toca "Pedir por WhatsApp". Si alguna al final no compró, borrala con la ✕.</p>
-    <ol class="reg-lista" id="regLista"></ol>
-    <p class="reg-vacio" id="regVacio" hidden>Todavía no hay compras anotadas.</p>
-  </section>
 
   <section id="productos" class="cont seccion" aria-labelledby="tProd">
     <div class="prod-cab">
@@ -129,6 +120,21 @@
       <p class="talles" id="verTalles"></p>
       <a class="btn btn-osc btn-ancho" id="verWa" target="_blank" rel="noopener noreferrer"></a>
     </div>
+  </div>
+</dialog>
+
+<dialog id="dlgCompras" class="dlg dlg-compras" aria-labelledby="tReg">
+  <div class="compras">
+    <div class="compras-cab">
+      <h2 id="tReg">Registro de compras</h2>
+      <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <p class="reg-resumen" id="regResumen"></p>
+    <p class="reg-nota">Se anota cada clienta que toca "Pedir por WhatsApp". Si alguna al final no compró, borrala con la ✕.</p>
+    <ol class="reg-lista" id="regLista"></ol>
+    <p class="reg-vacio" id="regVacio" hidden>Todavía no hay compras anotadas.</p>
   </div>
 </dialog>
 
@@ -202,6 +208,6 @@
 
 <div id="aviso" class="aviso" role="status" hidden></div>
 
-<script type="module" src="vitrina.js?v=10"></script>
+<script type="module" src="vitrina.js?v=11"></script>
 </body>
 </html>

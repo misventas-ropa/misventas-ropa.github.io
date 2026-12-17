@@ -331,8 +331,7 @@ $('#fPedido').addEventListener('submit', (e) => {
 // ---------- registro de compras (solo cuentas administradoras) ----------
 function escucharRegistro() {
   if (S.unsubReg) { S.unsubReg(); S.unsubReg = null; }
-  $('#registro').hidden = !S.admin;
-  if (!S.admin) { $('#regLista').replaceChildren(); return; }
+  if (!S.admin) { $('#regLista').replaceChildren(); $('#comprasCuenta').hidden = true; if ($('#dlgCompras').open) $('#dlgCompras').close(); return; }
   const q = query(collection(db, 'vitrina_pedidos'), orderBy('creado', 'desc'), limit(300));
   S.unsubReg = onSnapshot(q, (snap) => {
     pintarRegistro(snap.docs.map((d) => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })));
@@ -357,6 +356,8 @@ function pintarRegistro(lista) {
   const delMes = lista.filter((r) => { const f = r.creado?.toDate?.(); return f && f.getMonth() === ahora.getMonth() && f.getFullYear() === ahora.getFullYear(); });
   const totalMes = delMes.reduce((s, r) => s + (Number(r.precio) || 0), 0);
   $('#regResumen').textContent = delMes.length ? `Este mes: ${delMes.length} ${delMes.length === 1 ? 'compra' : 'compras'} · ${plata(totalMes)}` : '';
+  $('#comprasCuenta').textContent = lista.length > 99 ? '99+' : String(lista.length);
+  $('#comprasCuenta').hidden = !lista.length;
   $('#regVacio').hidden = !!lista.length;
   $('#regVacio').textContent = 'Todavía no hay compras anotadas.';
   const items = [];
@@ -372,12 +373,14 @@ function pintarRegistro(lista) {
         h('p', { class: 'reg-nombre' }, nombre),
         h('p', { class: 'reg-det' }, 'compró ' + detalle)
       ),
-      h('span', { class: 'reg-hora' }, f.toLocaleTimeString('es-UY', { hour: '2-digit', minute: '2-digit' })),
+      h('span', { class: 'reg-hora' }, f.toLocaleTimeString('es-UY', { hour: '2-digit', minute: '2-digit', hour12: false })),
       h('button', { type: 'button', class: 'reg-borrar', 'aria-label': 'Borrar la compra de ' + nombre, onclick: () => borrarRegistro(r, nombre) }, '✕')
     ));
   }
   $('#regLista').replaceChildren(...items);
 }
+$('#btnCompras').addEventListener('click', () => $('#dlgCompras').showModal());
+$('#dlgCompras').addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
 async function borrarRegistro(r, nombre) {
   if (!confirm(`¿Borrar del registro la compra de ${nombre}?`)) return;
   try { await deleteDoc(doc(db, 'vitrina_pedidos', r.id)); aviso('Borrado del registro.'); }

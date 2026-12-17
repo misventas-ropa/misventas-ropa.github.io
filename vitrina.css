@@ -278,15 +278,21 @@ button:disabled{opacity:.5;cursor:wait}
 .pedido-prenda{margin-top:-6px;font-weight:700;color:var(--suave)}
 .opc{font-weight:400;color:var(--tenue)}
 
-/* Registro de compras (solo se ve al entrar) */
-.registro{padding-bottom:8px}
-.registro:not([hidden])+#productos{padding-top:clamp(32px,5vw,56px)}
-.reg-cab{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px}
-.registro h2{font-size:clamp(28px,3.6vw,42px)}
-.reg-resumen{background:var(--fluo);font-weight:800;font-size:14px;padding:4px 12px;border-radius:999px}
+/* Botón "Compras" de la barra de edición */
+.btn-compras{background:#fff;color:var(--tinta)}
+.btn-compras .badge{min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--azul);color:#fff;font:800 12px/22px var(--sans);text-align:center}
+
+/* Registro de compras: pantalla aparte dentro de la página */
+.dlg-compras{width:min(720px,calc(100vw - 24px));height:min(86dvh,900px);overflow:hidden}
+.dlg-compras[open]{display:flex;flex-direction:column}
+.compras{display:flex;flex-direction:column;min-height:0;height:100%;padding:22px clamp(16px,4vw,28px) 16px}
+.compras-cab{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.compras h2{font-size:clamp(26px,4vw,36px);line-height:1.05;font-weight:800;letter-spacing:-.02em}
+.compras .cerrar{position:static;flex:0 0 auto;background:var(--fondo);box-shadow:none}
+.reg-resumen{align-self:flex-start;margin-top:10px;background:var(--fluo);font-weight:800;font-size:14px;padding:4px 12px;border-radius:999px}
 .reg-resumen:empty{display:none}
 .reg-nota{color:var(--tenue);font-size:14px;margin-top:8px}
-.reg-lista{list-style:none;margin:14px 0 0;padding:0;background:var(--papel);border-radius:var(--r);box-shadow:0 10px 24px -16px rgba(14,16,48,.3);max-height:440px;overflow-y:auto}
+.reg-lista{list-style:none;margin:12px 0 0;padding:0;flex:0 1 auto;min-height:0;overflow-y:auto;border:1px solid var(--linea);border-radius:var(--r)}
 .reg-lista:empty{display:none}
 .reg-dia{position:sticky;top:0;z-index:1;background:#F7F8FC;padding:8px 16px;font-size:12px;font-weight:800;color:var(--tenue);border-bottom:1px solid var(--linea)}
 .reg-item{display:flex;align-items:center;gap:12px;padding:10px 8px 10px 16px;border-bottom:1px solid var(--linea)}
@@ -297,5 +303,11 @@ button:disabled{opacity:.5;cursor:wait}
 .reg-hora{font-size:13px;color:var(--tenue);font-variant-numeric:tabular-nums}
 .reg-borrar{flex:0 0 auto;width:40px;height:40px;border-radius:50%;border:0;background:none;color:var(--tenue);font-size:16px;cursor:pointer}
 .reg-borrar:active{transform:scale(.92)}
-.reg-vacio{color:var(--tenue);margin-top:12px}
-@media (hover:hover) and (pointer:fine){.reg-borrar:hover{background:#FCE8E6;color:var(--rojo)}}
+.reg-vacio{color:var(--tenue);margin-top:16px}
+@media (hover:hover) and (pointer:fine){.reg-borrar:hover{background:#FCE8E6;color:var(--rojo)}.btn-compras:hover{background:var(--fluo)}}
+@media (max-width:560px){
+  .dlg-compras{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;margin:0}
+  .compras{padding-top:calc(18px + env(safe-area-inset-top));padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+  .admin-acc{flex-wrap:wrap}
+  .admin-acc .btn-compras{flex:1 1 100%}
+}
