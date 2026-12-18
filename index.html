@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,600..900&amp;family=Figtree:wght@400;500;600;700&amp;display=swap">
-<link rel="stylesheet" href="vitrina.css?v=15">
+<link rel="stylesheet" href="vitrina.css?v=16">
 </head>
 <body>
 <a class="saltar" href="#productos">Ir a los productos</a>
@@ -24,6 +24,7 @@
   <div class="cont admin-in">
     <div class="admin-top">
       <p class="admin-txt"><span class="punto" aria-hidden="true"></span>Modo edición<span id="adminMail" class="admin-mail"></span></p>
+      <button type="button" class="btn btn-sm btn-borde-inv btn-compras" id="btnVisitas">Visitas</button>
       <button type="button" class="btn btn-sm btn-borde-inv btn-compras" id="btnCompras">Compras<span class="badge" id="comprasCuenta" hidden></span></button>
     </div>
     <div class="admin-acc">
@@ -141,6 +142,18 @@
   </div>
 </dialog>
 
+<dialog id="dlgVisitas" class="dlg dlg-compras" aria-labelledby="tVis">
+  <div class="compras">
+    <div class="compras-cab">
+      <h2 id="tVis">Visitas a la tienda</h2>
+      <button type="button" class="cerrar" data-cerrar aria-label="Cerrar">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div id="visCuerpo" class="vis-cuerpo"></div>
+  </div>
+</dialog>
+
 <dialog id="dlgPedido" class="dlg" aria-labelledby="tPedido">
   <form id="fPedido" class="form" novalidate>
     <h2 id="tPedido">Antes de pedir</h2>
@@ -216,6 +229,6 @@
 
 <div id="aviso" class="aviso" role="status" hidden></div>
 
-<script type="module" src="vitrina.js?v=14"></script>
+<script type="module" src="vitrina.js?v=15"></script>
 </body>
 </html>

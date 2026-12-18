@@ -3,7 +3,7 @@
 // Para editar hay que entrar con correo y contraseña; las reglas de Firebase
 // solo dejan escribir a la cuenta administradora.
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import { getFirestore, collection, query, where, orderBy, limit, onSnapshot, doc, setDoc, addDoc, updateDoc, deleteDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, collection, query, where, orderBy, limit, onSnapshot, doc, getDoc, getDocs, documentId, setDoc, addDoc, updateDoc, deleteDoc, serverTimestamp, increment } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
 const CONFIG = {
@@ -17,6 +17,7 @@ const CONFIG = {
 const CATEGORIAS = ['Remeras', 'Buzos', 'Camperas', 'Pantalones', 'Vestidos', 'Ropa interior', 'Accesorios', 'Otros'];
 const FOTO_OK = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/;
 const FOTO_MAX = 300000;
+const MINI_MAX = 60000;
 
 // Nombre propio para que la sesión de esta página no se mezcle con la de la app /tienda
 const app = initializeApp(CONFIG, 'vitrina');
@@ -51,6 +52,8 @@ const ICO_WA = () => svg('M20.5 11.6a8.5 8.5 0 0 1-12.6 7.5L3.5 20.5l1.4-4.3A8.5
 const plata = (n) => '$ ' + Math.round(Number(n) || 0).toLocaleString('es-UY');
 const limpiar = (v, max) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
 const fotoValida = (f) => typeof f === 'string' && f.length < FOTO_MAX && FOTO_OK.test(f);
+// Foto chiquita para la lista (las prendas viejas todavía tienen la foto grande adentro)
+const miniDe = (p) => (fotoValida(p.mini) ? p.mini : (fotoValida(p.foto) ? p.foto : ''));
 let avisoT;
 function aviso(txt) {
   const a = $('#aviso'); a.textContent = txt; a.hidden = false;
@@ -276,6 +279,7 @@ function escuchar() {
   const q = S.admin ? col : query(col, where('visible', '==', true));
   S.unsub = onSnapshot(q, (snap) => {
     S.prendas = snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.orden || 0) - (a.orden || 0));
+    if (S.admin) pasarFotosViejas();
     S.cargado = true;
     pintarPrendas();
   }, (e) => {
@@ -297,7 +301,8 @@ function pintarFiltros() {
 }
 
 function fotoDe(p, alt) {
-  return fotoValida(p.foto) ? h('img', { src: p.foto, alt, loading: 'lazy', decoding: 'async' }) : h('div', { class: 'sinfoto' }, PERCHA());
+  const src = miniDe(p);
+  return src ? h('img', { src, alt, loading: 'lazy', decoding: 'async' }) : h('div', { class: 'sinfoto' }, PERCHA());
 }
 
 function tarjeta(p) {
@@ -347,7 +352,16 @@ function pintarPrendas() {
 // ---------- ver una prenda en grande ----------
 function verPrenda(p) {
   const nombre = limpiar(p.nombre, 80) || 'Prenda';
-  $('#verFoto').replaceChildren(fotoValida(p.foto) ? h('img', { src: p.foto, alt: nombre }) : PERCHA());
+  const chica = miniDe(p);
+  $('#verFoto').replaceChildren(chica ? h('img', { src: chica, alt: nombre }) : PERCHA());
+  S.viendo = p.id;
+  if (chica && !fotoValida(p.foto)) {
+    getDoc(doc(db, 'vitrina_fotos', p.id)).then((snap) => {
+      const grande = snap.exists() ? snap.data().foto : '';
+      const img = $('#verFoto img');
+      if (S.viendo === p.id && img && fotoValida(grande)) img.src = grande;
+    }).catch((err) => console.error(err));
+  }
   $('#verCat').textContent = limpiar(p.categoria, 30);
   $('#verNombre').textContent = nombre;
   $('#verPrecio').textContent = plata(p.precio);
@@ -365,6 +379,7 @@ function verPrenda(p) {
   $('#dlgVer').showModal();
 }
 $('#dlgVer').addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+$('#dlgVer').addEventListener('close', () => { S.viendo = null; });
 
 // ---------- pedido: la clienta deja su nombre antes de ir a WhatsApp ----------
 const NOMBRE_KEY = 'vitrina_nombre';
@@ -484,6 +499,81 @@ $('#btnCompartir').addEventListener('click', async () => {
   catch { window.open('https://wa.me/?text=' + encodeURIComponent(texto + ' ' + url), '_blank'); }
 });
 
+// ---------- fotos livianas ----------
+// Hace la versión chiquita de una foto (para la lista de prendas)
+async function achicarMini(dataUrl) {
+  const img = await new Promise((ok, mal) => { const i = new Image(); i.onload = () => ok(i); i.onerror = mal; i.src = dataUrl; });
+  const W = 360, H = 450, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(img, 0, 0, W, H);
+  let q = 0.72, d = c.toDataURL('image/jpeg', q);
+  while (d.length > 45000 && q > 0.35) { q -= 0.08; d = c.toDataURL('image/jpeg', q); }
+  if (d.length >= MINI_MAX) throw new Error('grande');
+  return d;
+}
+// Las prendas cargadas antes tienen la foto grande adentro: al entrar con la cuenta se pasan solas al sistema nuevo
+async function pasarFotosViejas() {
+  if (S.pasando) return;
+  const viejas = S.prendas.filter((p) => fotoValida(p.foto));
+  if (!viejas.length) return;
+  S.pasando = true;
+  try {
+    for (const p of viejas) {
+      const { id, foto, ...resto } = p;
+      const mini = await achicarMini(foto);
+      await setDoc(doc(db, 'vitrina_fotos', id), { foto, upd: Date.now() });
+      await setDoc(doc(db, 'vitrina_prendas', id), { ...resto, mini });
+    }
+  } catch (err) { console.error(err); }
+  finally { S.pasando = false; }
+}
+
+// ---------- visitas ----------
+const diaClave = (f) => `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(f.getDate()).padStart(2, '0')}`;
+// Cuenta una visita por celular por día; las cuentas que entran no se cuentan
+function contarVisita() {
+  if (S.admin || S.visitaContada) return;
+  S.visitaContada = true;
+  const hoy = diaClave(new Date());
+  try { if (localStorage.getItem('vitrina_visita') === hoy) return; } catch { /* sin memoria del navegador */ }
+  setDoc(doc(db, 'vitrina_visitas', hoy), { n: increment(1) }, { merge: true })
+    .then(() => { try { localStorage.setItem('vitrina_visita', hoy); } catch { /* nada */ } })
+    .catch((err) => console.error(err));
+}
+async function abrirVisitas() {
+  $('#visCuerpo').replaceChildren(h('p', { class: 'reg-vacio' }, 'Cargando…'));
+  $('#dlgVisitas').showModal();
+  const hoy = new Date();
+  const desde = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - 30);
+  try {
+    const snap = await getDocs(query(collection(db, 'vitrina_visitas'), where(documentId(), '>=', diaClave(desde))));
+    const n = {};
+    snap.docs.forEach((d) => { n[d.id] = Number(d.data().n) || 0; });
+    const dia = (atras) => { const f = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - atras); return { f, v: n[diaClave(f)] || 0 }; };
+    const suma = (k) => Array.from({ length: k }, (_, i) => dia(i).v).reduce((a, b) => a + b, 0);
+    const mes = Object.entries(n).filter(([k]) => k.startsWith(diaClave(hoy).slice(0, 7))).reduce((a, [, v]) => a + v, 0);
+    const dato = (num, txt) => h('div', { class: 'vis-dato' }, h('p', { class: 'vis-num' }, num.toLocaleString('es-UY')), h('p', { class: 'vis-txt' }, txt));
+    const ult = Array.from({ length: 14 }, (_, i) => dia(13 - i));
+    const max = Math.max(1, ...ult.map((d) => d.v));
+    $('#visCuerpo').replaceChildren(
+      h('div', { class: 'vis-datos' }, dato(dia(0).v, 'Hoy'), dato(dia(1).v, 'Ayer'), dato(suma(7), 'Últimos 7 días'), dato(mes, 'Este mes')),
+      h('p', { class: 'vis-sub' }, 'Últimos 14 días'),
+      h('ol', { class: 'vis-barras' }, ...ult.map((d) => h('li', {},
+        h('span', { class: 'vis-dia' }, d.f.toLocaleDateString('es-UY', { weekday: 'short', day: 'numeric' })),
+        h('span', { class: 'vis-barra' }, h('span', { style: `width:${Math.round((d.v / max) * 100)}%` })),
+        h('span', { class: 'vis-n' }, String(d.v))
+      ))),
+      h('p', { class: 'reg-nota' }, 'Cada celular cuenta una vez por día. Tus visitas y las de tu mamá no se cuentan.')
+    );
+  } catch (err) {
+    console.error(err);
+    $('#visCuerpo').replaceChildren(h('p', { class: 'reg-vacio' }, 'No se pudieron cargar las visitas. Probá de nuevo en un rato.'));
+  }
+}
+$('#btnVisitas').addEventListener('click', abrirVisitas);
+$('#dlgVisitas').addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
+
 // ---------- sesión ----------
 onAuthStateChanged(auth, (u) => {
   S.admin = u && !u.isAnonymous && u.email ? u : null;
@@ -492,6 +582,7 @@ onAuthStateChanged(auth, (u) => {
   $('#btnEntrar').hidden = !!S.admin;
   escuchar();
   escucharRegistro();
+  contarVisita();
 });
 
 document.querySelectorAll('[data-cerrar]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
@@ -553,7 +644,7 @@ function abrirPrenda(p) {
   f.colores.value = p ? limpiar(p.colores, 80) : '';
   f.precio.value = p ? Math.round(Number(p.precio) || 0) : '';
   f.visible.checked = p ? !!p.visible : true;
-  verFoto(p && fotoValida(p.foto) ? p.foto : '');
+  verFoto(p ? miniDe(p) : '');
   $('#dlgPrenda').showModal();
 }
 $('#btnNueva').addEventListener('click', () => abrirPrenda(null));
@@ -630,11 +721,19 @@ $('#fPrenda').addEventListener('submit', async (e) => {
     orden: editando ? (Number(editando.orden) || Date.now()) : Date.now(),
     upd: Date.now()
   };
-  const foto = fotoNueva === undefined ? (editando && fotoValida(editando.foto) ? editando.foto : null) : fotoNueva;
-  if (foto) datos.foto = foto;
   const btn = $('#btnGuardar'); btn.disabled = true;
   try {
     const id = editando ? editando.id : (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, '') : String(Date.now()));
+    // La foto grande va aparte; en la prenda queda solo la chiquita
+    const grande = fotoNueva === undefined ? (editando && fotoValida(editando.foto) ? editando.foto : null) : fotoNueva;
+    if (grande) {
+      datos.mini = await achicarMini(grande);
+      await setDoc(doc(db, 'vitrina_fotos', id), { foto: grande, upd: Date.now() });
+    } else if (fotoNueva === undefined && editando && fotoValida(editando.mini)) {
+      datos.mini = editando.mini;
+    } else if (fotoNueva === null && editando) {
+      await deleteDoc(doc(db, 'vitrina_fotos', id)).catch(() => {});
+    }
     await setDoc(doc(db, 'vitrina_prendas', id), datos);
     $('#dlgPrenda').close();
     aviso(editando ? 'Cambios guardados.' : 'Prenda agregada.');
@@ -650,7 +749,11 @@ async function cambiarVisible(p, btn) {
 }
 async function borrar(p) {
   if (!confirm(`¿Borrar "${limpiar(p.nombre, 80)}"? No se puede deshacer.`)) return;
-  try { await deleteDoc(doc(db, 'vitrina_prendas', p.id)); aviso('Prenda borrada.'); }
+  try {
+    await deleteDoc(doc(db, 'vitrina_prendas', p.id));
+    deleteDoc(doc(db, 'vitrina_fotos', p.id)).catch(() => {});
+    aviso('Prenda borrada.');
+  }
   catch (err) { aviso(errorTexto(err)); }
 }
 

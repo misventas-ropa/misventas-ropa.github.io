@@ -343,3 +343,19 @@ button:disabled{opacity:.5;cursor:wait}
   .form-acc{flex-direction:column-reverse;align-items:stretch}
   .form-acc .btn{width:100%}
 }
+
+/* Visitas (solo cuentas que entran) */
+.vis-cuerpo{overflow-y:auto;min-height:0;margin-top:14px}
+.vis-datos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media (max-width:560px){.vis-datos{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.vis-dato{background:var(--fondo);border-radius:12px;padding:12px 14px}
+.vis-dato:first-child{background:var(--fluo)}
+.vis-num{font:800 30px/1 var(--disp);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.vis-txt{font-size:13px;color:var(--suave);margin-top:4px}
+.vis-sub{font-size:12px;font-weight:800;color:var(--tenue);margin:18px 0 8px}
+.vis-barras{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.vis-barras li{display:grid;grid-template-columns:64px 1fr 32px;align-items:center;gap:10px;font-size:13px}
+.vis-dia{color:var(--suave)}
+.vis-barra{height:12px;background:var(--fondo);border-radius:6px;overflow:hidden}
+.vis-barra span{display:block;height:100%;background:var(--azul);border-radius:6px;min-width:2px}
+.vis-n{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
