@@ -437,11 +437,24 @@ $('#fPedido').addEventListener('submit', (e) => {
   addDoc(collection(db, 'vitrina_pedidos'), {
     nombre, prenda, prendaId: String(p.id || '').slice(0, 40), talle, color, precio, creado: serverTimestamp()
   }).catch((err) => console.error(err));
+  avisarPorCorreo({ nombre, prenda, talle, color, precio });
   $('#dlgPedido').close();
   if (!url) return;
   const w = window.open(url, '_blank');
   if (w) { try { w.opener = null; } catch { /* nada */ } } else location.href = url;
 });
+
+// Aviso por correo a la dueña (lo manda un programita en su cuenta de Google)
+const AVISOS_URL = 'https://script.google.com/macros/s/AKfycbxyIqutLZGZdyc-EjE3k1GmZ_OxpSRRD0xOW2J74DfY4Gs9w3SOll7vyBigfvWF3DgO6A/exec';
+function avisarPorCorreo(datos) {
+  if (!AVISOS_URL.startsWith('https://')) return;
+  const cuerpo = JSON.stringify(datos);
+  try {
+    // sendBeacon sigue aunque la página se vaya a WhatsApp
+    if (navigator.sendBeacon && navigator.sendBeacon(AVISOS_URL, new Blob([cuerpo], { type: 'text/plain' }))) return;
+  } catch { /* probamos con fetch */ }
+  fetch(AVISOS_URL, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain' }, body: cuerpo }).catch(() => {});
+}
 
 // ---------- registro de compras (solo cuentas administradoras) ----------
 function escucharRegistro() {
