@@ -104,8 +104,26 @@ onSnapshot(doc(db, 'vitrina', 'config'), (snap) => {
   pintarDatos();
 }, () => pintarDatos());
 
+const NOMBRE_TIENDA = 'Moda Total';
+const nombreTienda = () => { const n = limpiar(S.cfg.nombre, 60); return n && n !== 'Mi Tienda' ? n : NOMBRE_TIENDA; };
+// El nombre grande de la portada: primera palabra arriba, el resto abajo, letra por letra para la animación
+let heroNombreActual = '';
+function pintarNombreHero(nombre) {
+  if (nombre === heroNombreActual) return;
+  heroNombreActual = nombre;
+  const palabras = nombre.split(' ');
+  const lineas = palabras.length > 1 ? [palabras[0], palabras.slice(1).join(' ')] : [nombre];
+  let i = 0;
+  const h1 = $('#heroNombre');
+  h1.setAttribute('aria-label', nombre);
+  h1.replaceChildren(...lineas.map((l) => h('span', { class: 'linea', 'aria-hidden': 'true' },
+    ...[...l].map((c) => { const sp = h('span', { class: 'letra' }, c === ' ' ? '\u00a0' : c); sp.style.setProperty('--i', i++); return sp; })
+  )));
+}
+
 function pintarDatos() {
-  const nombre = limpiar(S.cfg.nombre, 60) || 'Mi Tienda';
+  const nombre = nombreTienda();
+  pintarNombreHero(nombre);
   document.title = nombre + ' · Tienda de ropa';
   for (const id of ['#marca', '#pieNombre', '#pieNombre2']) $(id).textContent = nombre;
   const wa = waLink('Hola! Quiero hacer una consulta.');
@@ -487,7 +505,7 @@ async function borrarRegistro(r, nombre) {
 // ---------- compartir la página ----------
 $('#btnCompartir').addEventListener('click', async () => {
   const url = location.origin + location.pathname;
-  const nombre = limpiar(S.cfg.nombre, 60) || 'Mi Tienda';
+  const nombre = nombreTienda();
   const texto = `Mirá la ropa de ${nombre}:`;
   // En el celular se abre el menú de compartir (WhatsApp, Facebook, Instagram…)
   if (navigator.share) {
@@ -772,7 +790,7 @@ $('#fDatos').addEventListener('submit', async (e) => {
   const wa = limpiar(f.whatsapp.value, 20).replace(/[^\d+ ]/g, '');
   if (wa && wa.replace(/\D/g, '').length < 8) { $('#datosErr').textContent = 'Revisá el número de WhatsApp.'; return; }
   const datos = {
-    nombre: limpiar(f.nombre.value, 60) || 'Mi Tienda',
+    nombre: limpiar(f.nombre.value, 60) || NOMBRE_TIENDA,
     whatsapp: wa,
     instagram: igUsuario(f.instagram.value),
     zona: limpiar(f.zona.value, 120),

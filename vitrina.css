@@ -359,3 +359,18 @@ button:disabled{opacity:.5;cursor:wait}
 .vis-barra{height:12px;background:var(--fondo);border-radius:6px;overflow:hidden}
 .vis-barra span{display:block;height:100%;background:var(--azul);border-radius:6px;min-width:2px}
 .vis-n{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+
+/* Portada: el nombre de la tienda grande, torcido y animado */
+.hero h1.nombre-tienda{font-size:clamp(76px,15vw,168px);line-height:.8;font-weight:900;font-variation-settings:"wdth" 76;letter-spacing:-.04em;
+  color:#fff;text-shadow:0 7px 0 rgba(14,16,48,.28);animation:none;text-wrap:nowrap}
+.nombre-tienda .linea{display:block;width:max-content;transform-origin:10% 100%}
+.nombre-tienda .linea:first-child{transform:rotate(-6deg);animation:tambaleo1 3.6s ease-in-out 1.6s infinite alternate}
+.nombre-tienda .linea:last-child{margin:.04em 0 0 .42em;transform:rotate(-2deg);animation:tambaleo2 4.2s ease-in-out 1.9s infinite alternate}
+@keyframes tambaleo1{from{transform:rotate(-6deg)}to{transform:rotate(-3.5deg)}}
+@keyframes tambaleo2{from{transform:rotate(-2deg)}to{transform:rotate(-4.2deg)}}
+.nombre-tienda .letra{display:inline-block;animation:letra .75s cubic-bezier(.3,1.6,.5,1) both;animation-delay:calc(var(--i,0) * 70ms + 150ms)}
+@keyframes letra{from{opacity:0;transform:translateY(-.7em) rotate(-14deg) scale(.5)}to{opacity:1;transform:none}}
+.sello-wa{margin-top:-4px}
+.sello-wa span{display:inline-block;background:var(--fluo);color:var(--tinta);padding:.04em .32em .1em;border-radius:.2em;transform:rotate(-2deg);
+  font:800 clamp(26px,3.6vw,40px)/1 var(--disp);font-variation-settings:"wdth" 78;letter-spacing:-.025em;box-shadow:0 5px 0 rgba(14,16,48,.25);
+  animation:sello .6s var(--sale) 1s both}

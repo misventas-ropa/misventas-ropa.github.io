@@ -24,7 +24,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,600..900&amp;family=Figtree:wght@400;500;600;700&amp;display=swap">
-<link rel="stylesheet" href="vitrina.css?v=16">
+<link rel="stylesheet" href="vitrina.css?v=17">
 </head>
 <body>
 <a class="saltar" href="#productos">Ir a los productos</a>
@@ -46,7 +46,7 @@
 
 <header class="cab">
   <div class="cont cab-in">
-    <a href="#" class="marca" id="marca">Mi Tienda</a>
+    <a href="#" class="marca" id="marca">Moda Total</a>
     <div class="compartir-zona">
       <svg class="flechas" viewBox="0 0 26 40" aria-hidden="true"><path d="M2 6L22 16M13.9 16.5L22 16L17.5 9.3"/><path d="M2 34L22 24M17.5 30.7L22 24L13.9 23.5"/></svg>
       <button type="button" class="btn-compartir" id="btnCompartir" aria-label="Compartir la página de la tienda"><span>Compartir</span><span>página</span></button>
@@ -66,8 +66,9 @@
   <div class="puesto">
     <section class="cont hero">
       <div class="hero-txt">
-        <h1>Ropa para toda la familia, <em>pedila por WhatsApp</em></h1>
-        <p class="hero-sub">Mirá las fotos, los talles y el precio. Tocá el botón y coordinamos todo por mensaje.</p>
+        <h1 class="nombre-tienda" id="heroNombre"><span class="linea">Moda</span><span class="linea">Total</span></h1>
+        <p class="sello-wa"><span>pedila por WhatsApp</span></p>
+        <p class="hero-sub">Ropa para toda la familia. Mirá las fotos, los talles y el precio, y coordinamos todo por mensaje.</p>
         <a href="#productos" class="btn btn-osc">Ver la ropa</a>
       </div>
       <div class="percha" role="group" aria-label="Tocá una prenda para ver esa ropa" hidden>
@@ -103,7 +104,7 @@
 <footer id="contacto" class="pie">
   <div class="cont pie-in">
     <div>
-      <p class="marca marca-pie" id="pieNombre">Mi Tienda</p>
+      <p class="marca marca-pie" id="pieNombre">Moda Total</p>
       <p class="pie-sub">Pedidos y consultas por WhatsApp.</p>
     </div>
     <ul class="pie-links">
@@ -112,7 +113,7 @@
     </ul>
   </div>
   <div class="cont pie-base">
-    <span>© <span id="anio"></span> <span id="pieNombre2">Mi Tienda</span></span>
+    <span>© <span id="anio"></span> <span id="pieNombre2">Moda Total</span></span>
     <button type="button" class="entrar" id="btnEntrar">
       <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Entrar
     </button>
@@ -238,6 +239,6 @@
 
 <div id="aviso" class="aviso" role="status" hidden></div>
 
-<script type="module" src="vitrina.js?v=15"></script>
+<script type="module" src="vitrina.js?v=16"></script>
 </body>
 </html>
