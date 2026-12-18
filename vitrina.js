@@ -469,6 +469,21 @@ async function borrarRegistro(r, nombre) {
   catch (err) { console.error(err); aviso('No se pudo borrar. Probá de nuevo.'); }
 }
 
+// ---------- compartir la página ----------
+$('#btnCompartir').addEventListener('click', async () => {
+  const url = location.origin + location.pathname;
+  const nombre = limpiar(S.cfg.nombre, 60) || 'Mi Tienda';
+  const texto = `Mirá la ropa de ${nombre}:`;
+  // En el celular se abre el menú de compartir (WhatsApp, Facebook, Instagram…)
+  if (navigator.share) {
+    try { await navigator.share({ title: nombre, text: texto, url }); return; }
+    catch (err) { if (err && err.name === 'AbortError') return; }
+  }
+  // Si no hay menú de compartir, se copia el link
+  try { await navigator.clipboard.writeText(url); aviso('Link copiado. Pegalo en WhatsApp, Facebook o donde quieras.'); }
+  catch { window.open('https://wa.me/?text=' + encodeURIComponent(texto + ' ' + url), '_blank'); }
+});
+
 // ---------- sesión ----------
 onAuthStateChanged(auth, (u) => {
   S.admin = u && !u.isAnonymous && u.email ? u : null;

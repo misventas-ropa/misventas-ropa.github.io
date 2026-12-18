@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,600..900&amp;family=Figtree:wght@400;500;600;700&amp;display=swap">
-<link rel="stylesheet" href="vitrina.css?v=14">
+<link rel="stylesheet" href="vitrina.css?v=15">
 </head>
 <body>
 <a class="saltar" href="#productos">Ir a los productos</a>
@@ -37,6 +37,11 @@
 <header class="cab">
   <div class="cont cab-in">
     <a href="#" class="marca" id="marca">Mi Tienda</a>
+    <div class="compartir-zona">
+      <svg class="flechas" viewBox="0 0 26 40" aria-hidden="true"><path d="M2 6L22 16M13.9 16.5L22 16L17.5 9.3"/><path d="M2 34L22 24M17.5 30.7L22 24L13.9 23.5"/></svg>
+      <button type="button" class="btn-compartir" id="btnCompartir" aria-label="Compartir la página de la tienda"><span>Compartir</span><span>página</span></button>
+      <svg class="flechas flechas-der" viewBox="0 0 26 40" aria-hidden="true"><path d="M2 6L22 16M13.9 16.5L22 16L17.5 9.3"/><path d="M2 34L22 24M17.5 30.7L22 24L13.9 23.5"/></svg>
+    </div>
     <div class="wa-cuelga">
       <a class="btn btn-sm btn-borde" id="waHeader" target="_blank" rel="noopener noreferrer">
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 11.6a8.5 8.5 0 0 1-12.6 7.5L3.5 20.5l1.4-4.3A8.5 8.5 0 1 1 20.5 11.6z"/></svg>
@@ -211,6 +216,6 @@
 
 <div id="aviso" class="aviso" role="status" hidden></div>
 
-<script type="module" src="vitrina.js?v=13"></script>
+<script type="module" src="vitrina.js?v=14"></script>
 </body>
 </html>
